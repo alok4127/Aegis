@@ -1,0 +1,19 @@
+{
+  "name": "Aegis Guard",
+  "version": "0.8.0",
+  "manifest_version": 3,
+  "description": "Check the current website locally. Enable optional address warnings for new page visits.",
+  "permissions": ["activeTab", "storage", "contextMenus"],
+  "optional_permissions": ["webNavigation", "notifications", "scripting", "webRequest"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "background": { "service_worker": "background.js" },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Aegis Guard",
+    "default_icon": "icon.png"
+  },
+  "icons": { "128": "icon.png" },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'none'; base-uri 'none'"
+  }
+}

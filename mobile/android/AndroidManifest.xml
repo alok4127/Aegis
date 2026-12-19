@@ -1,0 +1,16 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.aegis.check" android:versionCode="8" android:versionName="0.8">
+ <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35"/>
+ <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+ <application android:label="Aegis" android:icon="@drawable/aegis" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false" android:usesCleartextTraffic="false" android:hardwareAccelerated="true">
+  <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
+   <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+   <intent-filter>
+    <action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/>
+    <data android:mimeType="text/plain"/><data android:mimeType="image/*"/><data android:mimeType="audio/*"/><data android:mimeType="video/*"/>
+   </intent-filter>
+  </activity>
+  <service android:name=".NotificationGuard" android:label="Aegis notification warnings" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" android:exported="false">
+    <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
+  </service>
+ </application>
+</manifest>

@@ -1,0 +1,122 @@
+package local.aegis.check;
+import android.app.*;
+import android.content.*;
+import android.net.Uri;
+import android.os.*;
+import android.provider.Settings;
+import android.util.Base64;
+import android.webkit.*;
+import android.view.*;
+import android.widget.*;
+import java.io.*;
+import org.json.JSONObject;
+
+public final class MainActivity extends Activity {
+  private WebView view;
+  private ValueCallback<Uri[]> picker;
+  private Button guard;
+  private static final String HOME="https://android.aegis.invalid/";
+  private boolean delivered;
+  @Override public void onCreate(Bundle state){
+    super.onCreate(state);
+    LinearLayout root=new LinearLayout(this);
+    root.setOrientation(LinearLayout.VERTICAL);
+    root.setFitsSystemWindows(true);
+    guard=new Button(this);
+    guard.setOnClickListener(v->manageGuard());
+    root.addView(guard);
+    view=new WebView(this);
+    root.addView(view,new LinearLayout.LayoutParams(-1,0,1));
+    setContentView(root);
+    WebSettings settings=view.getSettings();
+    settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);
+    settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);
+    settings.setSaveFormData(false);settings.setBlockNetworkLoads(true);
+    view.setWebChromeClient(new WebChromeClient(){
+      @Override public boolean onShowFileChooser(WebView web,ValueCallback<Uri[]> result,FileChooserParams params){
+        if(picker!=null)picker.onReceiveValue(null);
+        picker=result;
+        Intent open=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);
+        if(params.getAcceptTypes().length>0 && !params.getAcceptTypes()[0].startsWith("."))open.putExtra(Intent.EXTRA_MIME_TYPES,params.getAcceptTypes());
+        startActivityForResult(open,15);
+        return true;
+      }
+    });
+    view.setWebViewClient(new WebViewClient(){
+      @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest request){
+        String url=request.getUrl().toString();
+        String path=request.getUrl().getPath();
+        if(url.startsWith(HOME)&&path!=null&&!path.contains("..")){
+          if(path.equals("/"))path="/index.html";
+          String mime=path.endsWith(".html")?"text/html":path.endsWith(".css")?"text/css":path.endsWith(".js")||path.endsWith(".mjs")?"text/javascript":path.endsWith(".wasm")?"application/wasm":path.endsWith(".svg")?"image/svg+xml":path.endsWith(".woff2")?"font/woff2":"application/octet-stream";
+          try{return new WebResourceResponse(mime,null,getAssets().open(path.substring(1)));}catch(Exception ignored){}
+        }
+        return new WebResourceResponse("text/plain","UTF-8",null);
+      }
+      @Override public boolean shouldOverrideUrlLoading(WebView web,WebResourceRequest request){
+        Uri uri=request.getUrl();
+        if(request.hasGesture()&&(uri.toString().equals("tel:1930")||"https".equals(uri.getScheme())&&java.util.Arrays.asList("cert.pl","cybercrime.gov.in","consumer.ftc.gov","github.com").contains(uri.getHost()))){
+          try{startActivity(new Intent("tel".equals(uri.getScheme())?Intent.ACTION_DIAL:Intent.ACTION_VIEW,uri));}catch(ActivityNotFoundException ignored){}
+        }
+        return true;
+      }
+      @Override public void onPageFinished(WebView web,String url){
+        if(delivered||!url.startsWith(HOME))return;
+        delivered=true;
+        Intent intent=getIntent();
+        if(!Intent.ACTION_SEND.equals(intent.getAction()))return;
+        setIntent(new Intent());
+        new Thread(()->receive(intent)).start();
+      }
+    });
+    view.loadUrl(HOME);
+  }
+  private void receive(Intent intent){
+    JSONObject payload=new JSONObject();
+    try{
+      String text=intent.getStringExtra(Intent.EXTRA_TEXT);
+      if(text!=null&&text.length()<=10000)payload.put("text",text);
+      if(text!=null&&text.length()>10000)throw new IOException();
+      Uri uri=intent.getParcelableExtra(Intent.EXTRA_STREAM);
+      if(uri!=null){
+        if(!"content".equals(uri.getScheme()))throw new IOException();
+        String mime=getContentResolver().getType(uri);
+        if(mime==null||!mime.matches("(image|video|audio)/[A-Za-z0-9.+-]+"))throw new IOException();
+        try(InputStream stream=getContentResolver().openInputStream(uri);ByteArrayOutputStream data=new ByteArrayOutputStream()){
+          byte[] block=new byte[16384];int n;
+          while((n=stream.read(block))>0){if(data.size()+n>8*1024*1024)throw new IOException();data.write(block,0,n);}
+          payload.put("mime",mime).put("bytes",Base64.encodeToString(data.toByteArray(),Base64.NO_WRAP));
+        }
+      }
+      if(payload.length()==0)throw new IOException();
+    }catch(Exception e){try{payload.put("error","Unable to read share. Use the file picker for files over 8 MB.");}catch(Exception ignored){}}
+    runOnUiThread(()->{if(!isDestroyed())view.evaluateJavascript("(function deliver(value,n){if(window.aegisShare)window.aegisShare(value);else if(n)setTimeout(()=>deliver(value,n-1),100)})("+payload.toString()+",40)",null);});
+  }
+  private boolean opted(){return getSharedPreferences("settings",MODE_PRIVATE).getBoolean("guard",false);}
+  private void manageGuard(){
+    new AlertDialog.Builder(this).setTitle("Messaging warnings")
+      .setMessage("Android notification access can expose all notifications. Aegis checks only Google Messages, WhatsApp and Telegram text previews locally for selected scam patterns. No content is stored or sent. Alerts may be missed. Revoke access in Android settings to disconnect completely.")
+      .setPositiveButton(opted()?"Turn off and review access":"Enable and review access",(dlg,which)->{
+        boolean enabled=!opted();
+        getSharedPreferences("settings",MODE_PRIVATE).edit().putBoolean("guard",enabled).apply();
+        if(enabled&&Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},19);
+        else openSettings();
+      }).setNegativeButton("Cancel",null).setNeutralButton("Android settings",(d,w)->openSettings()).show();
+  }
+  private void openSettings(){try{startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));}catch(Exception ignored){}}
+  @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] result){super.onRequestPermissionsResult(request,permissions,result);if(request==19&&result.length>0&&result[0]==0)openSettings();}
+  @Override protected void onResume(){
+    super.onResume();
+    NotificationManager m=getSystemService(NotificationManager.class);
+    boolean active=opted()&&m.areNotificationsEnabled()&&m.isNotificationListenerAccessGranted(new ComponentName(this,NotificationGuard.class));
+    guard.setText(active?"Notification warnings · Enabled":opted()?"Notification warnings · Permission needed":"Notification warnings · Off");
+  }
+  @Override protected void onActivityResult(int code,int result,Intent intent){
+    super.onActivityResult(code,result,intent);
+    if(code==15&&picker!=null){
+      Uri uri=intent!=null?intent.getData():null;
+      picker.onReceiveValue(result==RESULT_OK&&uri!=null&&"content".equals(uri.getScheme())?new Uri[]{uri}:null);picker=null;
+    }
+  }
+  @Override protected void onDestroy(){view.destroy();super.onDestroy();}
+}

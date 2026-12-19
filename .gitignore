@@ -1,0 +1,22 @@
+node_modules/
+dist/
+public/models/
+public/runtime/
+release/
+Aegis.html
+tmp/
+*.log
+.env*
+*.local
+
+# Local setup, credentials, and generated archives
+node_modules.incomplete/
+*.key
+*.pem
+*.p12
+*.jks
+*.keystore
+*.zip
+*.sqlite*
+*.db
+__pycache__/

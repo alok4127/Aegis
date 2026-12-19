@@ -1,0 +1,58 @@
+name: Aegis
+options:
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.8.0"
+    CURRENT_PROJECT_VERSION: "8"
+schemes:
+  Aegis:
+    build:
+      targets:
+        Aegis: all
+targets:
+  Aegis:
+    type: application
+    platform: iOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.aegis.personal
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_NSCameraUsageDescription: Take a picture for a local check when you select the camera.
+    sources:
+      - App.swift
+      - Checker.swift
+      - path: Aegis.html
+        buildPhase: resources
+    dependencies:
+      - target: Share
+        embed: true
+  Share:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Share.swift
+      - Checker.swift
+      - path: Aegis.html
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.aegis.personal.share
+        APPLICATION_EXTENSION_API_ONLY: YES
+    info:
+      path: Share-Info.plist
+      properties:
+        CFBundleDisplayName: Check in Aegis
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsText: true
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsImageWithMaxCount: 1
+              NSExtensionActivationSupportsMovieWithMaxCount: 1
+              NSExtensionActivationSupportsFileWithMaxCount: 1

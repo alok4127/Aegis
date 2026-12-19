@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><title>Aegis Guard</title>
+  <style>
+    body {
+      background: #101827;
+      color: #e8edf5;
+      font: 14px/1.55 system-ui;
+      width: 320px;
+      padding: 19px;
+      margin: 0;
+    }
+    h1,
+    label {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      font-size: 18px;
+      margin: 0;
+    }
+    input {
+      accent-color: #3978e8;
+      width: 18px;
+      height: 18px;
+    }
+    section {
+      margin: 18px 0;
+      padding: 15px;
+      background: #192b43;
+      border-radius: 13px;
+    }
+    h2 {
+      font-size: 20px;
+      color: #83b5ff;
+      margin: 3px 0;
+    }
+    small,
+    p {
+      color: #bfccdf;
+    }
+    label {
+      font-size: 14px;
+      font-weight: 600;
+    }
+    button {
+      background: #316ed8;
+      color: white;
+      border: none;
+      padding: 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .high {
+      color: #ffa3a3;
+    }
+    .suspicious {
+      color: #ffd483;
+    }
+    summary { cursor:pointer; color:#83b5ff; padding:8px 0 }
+    label {margin-top:12px}
+    #tls { overflow-wrap:anywhere; font-size:13px }
+    #state {
+      font-size: 13px;
+      color: #83b5ff;
+      margin: 4px 0;
+    }
+  </style>
+  <h1><img src="icon.png" width="34" alt="" /> Aegis Guard</h1>
+  <section>
+    <small id="source"></small>
+    <p id="redirect" hidden></p>
+    <h2 id="risk">Checking…</h2>
+    <ul id="reasons"></ul>
+    <p id="advice"></p>
+    <p id="tls" hidden></p>
+    <button id="refresh">Check current website</button>
+  </section>
+  <details>
+    <summary>Inspect sign-in and payment forms</summary>
+    <p>Once per click, Guard checks the top page’s field types and form destinations locally. It skips field values, embedded frames and page text.</p>
+    <button id="inspect">Inspect forms once</button>
+    <p id="forms" role="status"></p>
+    <button id="revoke" hidden>Remove form permission</button>
+  </details>
+  <label><input type="checkbox" id="toggle" />Automatic warnings</label>
+  <div id="state"></div>
+  <p>
+    Allow access to new page addresses and notifications. Warnings appear after navigation. No page
+    contents are read automatically. Guard saves no browsing history and blocks no pages.
+  </p>
+  <div id="advanced" hidden>
+    <label><input type="checkbox" id="connections" />Connection and redirect checks</label>
+    <p>Optional access to HTTP and HTTPS sites. Guard checks top-level redirects and browser certificate details locally on new visits. It skips request bodies and cookies.</p>
+    <p id="connectionStatus" role="status"></p>
+  </div>
+  <small id="list"></small>
+  <script src="popup.js"></script>
+</html>

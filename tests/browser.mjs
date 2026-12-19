@@ -1,0 +1,162 @@
+import { chromium } from 'playwright-core'
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+const base = process.env.AEGIS_URL || new URL('../Aegis.html', import.meta.url).href
+const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'chrome' })
+try {
+  const p = await browser.newPage({ colorScheme: 'light' })
+  p.setDefaultTimeout(9000)
+  const click = (name) => p.getByRole('button', { name, exact: true }).first().click()
+  const errors = [],
+    requests = [],
+    logs = []
+  p.on('pageerror', (e) => errors.push(e.message))
+  p.on('console', (m) => logs.push(m.text()))
+  await p.goto(base)
+  const input = p.getByRole('textbox', {name:/ to check$/})
+  await input.waitFor()
+  await p.evaluate(() => document.fonts.ready)
+  for (const [width, height] of [
+    [1440, 930],
+    [390, 844],
+    [320, 680],
+    [768, 900],
+    [1280, 800],
+  ]) {
+    await p.setViewportSize({ width, height })
+    assert.equal(await p.evaluate(() => document.body.scrollWidth), width)
+    await p.screenshot({ path: 'tmp/' + width + '.png', fullPage: true })
+  }
+  p.on('request', (r) => requests.push(r.url()))
+  const marker = 'confidential-test-only-1009'
+  await input.fill(marker)
+  await click('Clear')
+  assert.equal(await input.inputValue(), '')
+  await click('Link')
+  await input.fill('invalid text')
+  await click('Run check')
+  await p.getByRole('alert').waitFor()
+  await click('Clear')
+  await input.fill('https://trusted.example/?next=https%253A%252F%252Fpaypa1.example%252F' + marker)
+  await click('Run check')
+  await p.getByText('paypa1.example', { exact: true }).waitFor()
+  assert.ok(!(await p.innerText('main')).includes(marker))
+  assert.equal(await p.locator('.domain-row a').count(), 0)
+  await p.screenshot({ path: 'tmp/redirect.png', fullPage: true })
+  await click('New check')
+  await click('Message')
+  await input.fill('Urgent! Send your OTP to me right now at https://' + marker + '.example')
+  await click('Run check')
+  await p.getByText('High risk', { exact: true }).waitFor()
+  await p.screenshot({ path: 'tmp/result.png', fullPage: true })
+  assert.equal(await p.locator('textarea').count(), 0)
+  const storage = () => p.evaluate(() => JSON.stringify([localStorage, sessionStorage]))
+  assert.equal(await storage(), '[{},{}]')
+  await click('Save summary')
+  assert.ok(!(await storage()).includes(marker))
+  await click('Family advice')
+  const advice = p.waitForEvent('download')
+  await click('Download advice')
+  const adviceText = await readFile(await (await advice).path(), 'utf8')
+  assert.ok(
+    adviceText.includes('codes') && !adviceText.includes(marker) && !adviceText.includes('High risk'),
+  )
+  await click('Close')
+  await click('Flag result')
+  const download = p.waitForEvent('download')
+  await click('Download feedback')
+  const file = await download
+  const exported = JSON.parse(await readFile(await file.path(), 'utf8'))
+  assert.deepEqual(Object.keys(exported), ['feedback', 'kind', 'level', 'rules'])
+  assert.ok(!JSON.stringify(exported).includes(marker))
+  await click('New check')
+  assert.equal(await p.locator('.recent .row').count(), 0)
+  await click('Recent checks')
+  await p.locator('.recent .summary-item b').click()
+  await p.getByText('Check details', { exact: true }).waitFor()
+  await click('Close')
+  await click('History')
+  await p.getByLabel('Check type', { exact: true }).selectOption('Link')
+  await p.getByText('No summaries match these filters.').waitFor()
+  await click('Reset filters')
+  await p.getByLabel('Risk level', { exact: true }).selectOption('high')
+  await p.screenshot({ path: 'tmp/history.png', fullPage: true })
+  await p.locator('.summary-item b').click()
+  await p.getByText('Check details', { exact: true }).waitFor()
+  await click('Close')
+  const backup = p.waitForEvent('download')
+  await click('Export history')
+  const history = JSON.parse(await readFile(await (await backup).path(), 'utf8'))
+  assert.equal(history.length, 1)
+  assert.ok(!JSON.stringify(history).includes(marker))
+  const upload = (data) =>
+    p.locator('input[aria-label="History backup"]').setInputFiles({
+      name: 'history.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(data)),
+    })
+  const initial = await storage()
+  await upload([...history, { ...history[0], reasons: ['unknown'] }])
+  await p.getByText(/Nothing was changed/).waitFor()
+  assert.equal(await storage(), initial)
+  await upload(history)
+  await p.getByText(/0 new · 1 already saved/).waitFor()
+  await click('Cancel')
+  await click('Delete all')
+  await click('Delete history')
+  assert.equal(await storage(), '[{},{}]')
+  await upload([{ ...history[0], raw: marker }])
+  await p.getByText(/1 new · 0 already saved/).waitFor()
+  assert.equal(await storage(), '[{},{}]')
+  await click('Restore summaries')
+  await p.getByText('Restored 1 summary.').waitFor()
+  assert.equal(await storage(), initial)
+  await click('Delete all')
+  await click('Delete history')
+  assert.equal(await storage(), '[{},{}]')
+  await click('Check')
+  await click('How it works')
+  await p.getByText('CERT Polska warning list', { exact: true }).waitFor()
+  await click('Close')
+  for (const title of ['Bank alert', 'Delivery notice', 'Prize giveaway']) {
+    await p.getByText(title).click()
+    assert.ok(await input.inputValue())
+    await click('Run check')
+    await p.getByText('High risk', { exact: true }).waitFor()
+    await click('New check')
+  }
+  assert.deepEqual(requests, [])
+  assert.ok(!logs.join('').includes(marker))
+  await click('Appearance')
+  await click('System')
+  assert.equal(await p.locator('html').getAttribute('data-theme'), 'Light')
+  await p.screenshot({ path: 'tmp/light.png', fullPage: true })
+  await p.setViewportSize({ width: 375, height: 770 })
+  await click('Emergency')
+  await p.getByText('I sent money or shared card details').click()
+  await p.getByText('1930', { exact: true }).waitFor()
+  await p.locator('.task input').first().check()
+  await click('Keep a copy of these steps')
+  await p.screenshot({ path: 'tmp/plan.png', fullPage: true })
+  const plan = p.waitForEvent('download')
+  await click('Download steps')
+  const planText = await readFile(await (await plan).path(), 'utf8')
+  assert.ok(planText.includes('[x] 1.') && planText.includes('[ ] 2.') && !planText.includes(marker))
+  await click('Close')
+  await click('Emergency')
+  await p.getByText('I sent money or shared card details').click()
+  assert.equal(await p.locator('.task input:checked').count(), 0)
+  await click('Close')
+  await click('Safety guide')
+  await p.getByText('Bank alerts and verification codes').click()
+  await click('Check')
+  await input.fill(marker)
+  await p.reload()
+  assert.equal(await input.inputValue(), '')
+  assert.deepEqual(errors, [])
+  console.log(
+    'Browser checks passed. No network activity during checks. No submitted text in storage, feedback or console.',
+  )
+} finally {
+  await browser.close()
+}
