@@ -163,12 +163,18 @@ async function waitFor(el: HTMLMediaElement, event: string, signal: AbortSignal)
   })
 }
 export function recordingUrl(file: File) {
+  const kind = mediaKind(file)
+  if (kind !== 'Video' && kind !== 'Voice') throw Error('Choose a voice or video recording.')
   const url = URL.createObjectURL(file)
-  if (!url.startsWith('blob:') || new URL(url).origin !== location.origin) {
+  // Only a browser-generated object ID can enter a media source. File origins are opaque.
+  const id = url.slice(url.lastIndexOf('/') + 1)
+  const prefix = location.protocol === 'file:' && url.startsWith('blob:null/')
+    ? 'blob:null/' : 'blob:' + location.origin + '/'
+  if (!/^[a-zA-Z0-9-]+$/.test(id) || url !== prefix + id) {
     URL.revokeObjectURL(url)
     throw Error('Only a local recording can be played.')
   }
-  return url
+  return prefix + encodeURIComponent(id)
 }
 
 export async function transcribe(
