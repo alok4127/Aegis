@@ -13,7 +13,7 @@ try {
   p.on('pageerror', (e) => errors.push(e.message))
   p.on('console', (m) => logs.push(m.text()))
   await p.goto(base)
-  const input = p.getByRole('textbox', {name:/ to check$/})
+  const input = p.getByRole('textbox', { name: / to check$/ })
   await input.waitFor()
   await p.evaluate(() => document.fonts.ready)
   for (const [width, height] of [
@@ -32,6 +32,24 @@ try {
   await input.fill(marker)
   await click('Clear')
   assert.equal(await input.inputValue(), '')
+  await input.fill('Check https://store.example and https://elsewhere.example/' + marker)
+  await p.locator('.message-reference summary').press('Enter')
+  await p.getByLabel('Known official domain').fill('store.example')
+  await input.press('Control+Enter')
+  await p.getByText('Link outside the expected domain', { exact: true }).waitFor()
+  await p.getByText('Matches reference', { exact: true }).waitFor()
+  await p.getByText('Different domain', { exact: true }).waitFor()
+  await p.setViewportSize({ width: 320, height: 700 })
+  assert.equal(await p.evaluate(() => document.body.scrollWidth), 320)
+  await p.screenshot({ path: 'tmp/comparison.png', fullPage: true })
+  await click('Save summary')
+  assert.doesNotMatch(
+    await p.evaluate(() => JSON.stringify(localStorage)),
+    /store\.example|elsewhere\.example|confidential-test-only/,
+  )
+  await click('Saved · Remove')
+  await click('New check')
+  await p.setViewportSize({ width: 1280, height: 800 })
   await click('Link')
   await input.fill('invalid text')
   await click('Run check')

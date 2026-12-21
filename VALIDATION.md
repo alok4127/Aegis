@@ -1,4 +1,4 @@
-# Aegis 0.6 validation and release decision
+# Aegis 0.8 validation and release decision
 
 **Current status — local evaluation.** The original blueprint makes wider distribution contingent on evidence. No public launch, participant interviews, payment activation, store submission or independent audit has taken place.
 
@@ -11,8 +11,8 @@ The [Indian Ministry of Home Affairs](https://www.mha.gov.in/MHA1/Par2017/pdfs/p
 ## Reproduce development checks
 
 1. Use the full source folder, Node 24, Chrome and Python 3.11+. Run `npm run build` and `npm start`. Use a separate terminal in the same directory for the following checks. Extension tests also require Chrome for Testing in the local build cache.
-2. Run `npm test`, `npm run test:accounts`, `npm run test:browser`, `npm run test:guard`, `npm run test:pwa`, `npm run test:speech`, `npm run test:media` and `npm run test:usability`. Keep test accounts in the isolated test environment.
-3. Run `npm run evaluate`. Review the error list and the frequency of uncertain outcomes, including benign inputs. The 110 examples were visible during development. Four examples per additional regional language establish only minimal regression coverage.
+2. Run `npm test`, `npm run test:accounts`, `npm run test:browser`, `npm run test:guard`, `npm run test:pwa`, `npm run test:speech`, `npm run test:media` `npm run test:certificate`, `npm run test:blueprint` and `npm run test:usability`. Keep test accounts in the isolated test environment.
+3. Run `npm run evaluate`. Review the error list and the frequency of uncertain outcomes, including benign inputs. The 118 examples were visible during development. Four examples per additional regional language establish only minimal regression coverage.
 4. For `npm run test:provenance`, put the [SDK C.jpg fixture](https://raw.githubusercontent.com/contentauth/c2pa-rs/main/sdk/tests/fixtures/C.jpg) in the external build cache as `c2pa-06-C.jpg`. Its SHA-256 must be `a2d14755db55de67a47c04090340d8266e892367be4104a45626d7a6fa6e9ffd`. The test verifies the original, changes one byte in memory, then verifies that the altered file fails. No media leaves the browser for verification. This test addresses integrity only.
 5. Review [speech](SPEECH-EVALUATION.md), [accessibility](ACCESSIBILITY.md) and [risk assessment](SECURITY.md). Repeat dependency and source checks with `npm audit` and `node scripts/verify-source.mjs`. Run `npm run test:contrast` to sample text against rendered backgrounds in both themes when the scanner cannot determine contrast automatically. The spot checks do not cover every state or pixel. The accessibility scan cannot measure screen-reader usability, manual focus order or participant comprehension.
 

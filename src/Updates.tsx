@@ -4,7 +4,7 @@ import {
   applySnapshot,
   validateSnapshot,
   useLocalUpdates,
-  restoreSnapshot,
+  prepareLists,
   currentSources,
   feedCount,
   override,
@@ -83,8 +83,8 @@ function check() {
   })
 }
 export async function initializeLists() {
+  await prepareLists()
   if (!useLocalUpdates()) return
-  await restoreSnapshot()
   const refresh = () => {
     try {
       const value = localStorage.getItem(consent)

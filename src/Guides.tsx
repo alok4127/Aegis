@@ -31,16 +31,20 @@ export function Privacy() {
     <div className="prose">
       <h3>What stays on this device</h3>
       <p>
-        Your browser checks only the text and files you provide. Aegis doesn’t upload them, visit
-        submitted links, watch other apps or use analytics. Paste reads text from your clipboard only
-        when you ask.
+        The main check runs in your browser. Aegis doesn’t visit submitted links, watch other apps or use
+        analytics. Paste reads text from your clipboard only when you ask.
+      </p>
+      <p>
+        In the full PC app, choosing Check certificate locally sends the hostname and public certificate
+        to the Aegis server on this computer for a one-time comparison. It does not send the rest of the
+        URL or save the certificate.
       </p>
       <h3>What gets saved</h3>
       <p>
-        Running a check clears the input on completion. Clear, changing pages and closing this page also
+        A successful check clears your input. Cancelling keeps your draft so you can retry. Clear, changing pages and closing this page also
         discard the draft. The recording player and English transcription run on this device. Transcripts
         are excluded from summaries and profiles. Your system clipboard and other apps are outside
-        Aegis’s control.
+        Aegis’s control. If the installed app cannot intercept a system share, the browser may send it to the app server, which rejects the request.
       </p>
       <p>
         The web app caches its own interface. In Guard, you can save or remove the extra offline model

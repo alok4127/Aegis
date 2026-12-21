@@ -45,7 +45,7 @@ const mime = {
   '.zip': 'application/zip',
 }
 function open() {
-  if (process.argv.includes('--open') && process.platform === 'win32') execFile('explorer.exe', [origin])
+  if (process.argv.includes('--open') && process.platform === 'win32') execFile('explorer.exe', [origin + 'index.html'])
 }
 let update,
   updatedAt = 0

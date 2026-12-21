@@ -27,7 +27,7 @@ try {
   await p.route(endpoint, (r) => r.fulfill({ json: feed }))
   const click = (n) => p.getByRole('button', { name: n, exact: true }).first().click()
   await p.goto(base)
-  await click('Checks ready')
+  await click(/warning lists/i)
   await p.getByText('Offline availability').waitFor()
   await click('Close')
   for (const label of ['Image', 'Voice', 'Video']) {

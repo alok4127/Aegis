@@ -34,8 +34,8 @@ nav {
   margin-bottom: 16px;
 }
 .subtabs button[aria-pressed='true'] {
-  border-color: var(--blue);
-  color: var(--blue);
+  border-color: var(--accent);
+  color: var(--accent);
   background: var(--hover);
 }
 .upload {
@@ -56,10 +56,10 @@ nav {
 }
 .upload:hover,
 .upload:focus-within {
-  border-color: var(--blue);
+  border-color: var(--accent);
 }
 .upload svg {
-  color: var(--blue);
+  color: var(--accent);
 }
 .upload input {
   cursor: pointer;
@@ -97,7 +97,7 @@ input[type='password'],
   margin-top: 6px;
 }
 input:focus-visible {
-  outline: 2px solid var(--blue);
+  outline: 2px solid var(--accent);
 }
 .deep,
 .vault summary,
@@ -116,7 +116,7 @@ input:focus-visible {
   color: var(--soft);
 }
 input[type='checkbox'] {
-  accent-color: #3978e8;
+  accent-color: var(--accent);
   width: 16px;
   height: 16px;
   flex: none;
@@ -124,7 +124,7 @@ input[type='checkbox'] {
 }
 .progress,
 .saveVault {
-  color: var(--blue);
+  color: var(--accent);
   margin-top: 18px;
 }
 .task {
@@ -134,11 +134,11 @@ input[type='checkbox'] {
   cursor: pointer;
 }
 .task:has(:checked) {
-  color: var(--mint);
+  color: var(--positive);
 }
 .helpbox p[role='status'] {
   margin-bottom: 12px;
-  color: var(--blue);
+  color: var(--accent);
 }
 .coverage h3:first-child,
 .vault summary {
@@ -161,7 +161,7 @@ input[type='checkbox'] {
 .vault summary:after {
   content: '+';
   margin-left: auto;
-  color: var(--blue);
+  color: var(--accent);
 }
 .vault[open] summary:after {
   content: '−';
@@ -296,12 +296,12 @@ input[type='checkbox'] {
   color: var(--text);
 }
 .priority svg {
-  color: var(--blue);
+  color: var(--accent);
   flex: none;
   margin-top: 2px;
 }
 .priority strong {
-  color: var(--blue);
+  color: var(--accent);
 }
 .priority p {
   margin-top: 2px;
@@ -323,10 +323,10 @@ input[type='checkbox'] {
   color: var(--text);
 }
 .domain-row .match {
-  color: var(--red);
+  color: var(--danger);
 }
 .domain-row .caution {
-  color: var(--amber);
+  color: var(--warning);
 }
 .domain-review .fine {
   margin-top: 10px;
@@ -349,7 +349,7 @@ input[type='checkbox'] {
   display: grid;
   grid-template-columns: 54px minmax(0, 1fr);
   gap: 14px;
-  background: linear-gradient(116deg, var(--hover), var(--panel) 75%);
+  background: var(--panel);
 }
 .guard-icon {
   display: grid;
@@ -359,7 +359,7 @@ input[type='checkbox'] {
   border: 1px solid var(--edge);
   border-radius: 15px;
   background: var(--well);
-  color: var(--blue);
+  color: var(--accent);
 }
 .guard-summary h3,
 .offline h3 {
@@ -403,13 +403,13 @@ input[type='checkbox'] {
 }
 .ready,
 .pack-title .ready {
-  color: var(--mint);
+  color: var(--positive);
   display: flex;
   align-items: center;
   gap: 6px;
 }
 .guard-stats .caution {
-  color: var(--amber);
+  color: var(--warning);
 }
 .pack-title {
   display: flex;
@@ -427,13 +427,13 @@ input[type='checkbox'] {
   border-radius: 8px;
   background: var(--edge);
   overflow: hidden;
-  accent-color: var(--blue);
+  accent-color: var(--accent);
 }
 .offline progress::-webkit-progress-bar {
   background: var(--edge);
 }
 .offline progress::-webkit-progress-value {
-  background: var(--blue);
+  background: var(--accent);
 }
 .offline .how {
   display: flex;
@@ -475,7 +475,7 @@ input[type='checkbox'] {
   font-size: 16px;
 }
 .coverage summary svg {
-  color: var(--blue);
+  color: var(--accent);
   flex: none;
 }
 .coverage summary svg:last-child {
@@ -525,7 +525,7 @@ input[type='checkbox'] {
   margin: 0 0 16px;
 }
 .checklist .how {
-  color: var(--blue);
+  color: var(--accent);
   min-height: 32px;
 }
 .checklist pre,
@@ -572,12 +572,12 @@ input[type='checkbox'] {
   flex-wrap: wrap;
 }
 .speech-heading svg {
-  color: var(--blue);
+  color: var(--accent);
 }
 .speech-heading span {
   margin-left: auto;
   font-size: 12px;
-  color: var(--mint);
+  color: var(--positive);
 }
 .speech-box p {
   margin: 8px 0 14px;
@@ -596,7 +596,7 @@ input[type='checkbox'] {
   border: 1px solid var(--edge);
 }
 .speech-box textarea:focus-visible {
-  outline: 2px solid var(--blue);
+  outline: 2px solid var(--accent);
 }
 .speech-box .spread {
   display: flex;
@@ -627,7 +627,7 @@ input[type='checkbox'] {
   order: 1;
 }
 .playback button {
-  color: var(--blue);
+  color: var(--accent);
 }
 .playback audio,
 .playback video {
@@ -638,7 +638,7 @@ input[type='checkbox'] {
   margin: 8px 0;
 }
 .playback video {
-  background: #05080e;
+  background: #000000;
 }
 .media-actions .remove-clip {
   position: absolute;
@@ -665,7 +665,7 @@ input[type='checkbox'] {
   font-weight: 600;
 }
 .recent-heading svg {
-  color: var(--blue);
+  color: var(--accent);
 }
 .recent-heading svg:last-child {
   margin-left: auto;
@@ -703,12 +703,12 @@ input[type='checkbox'] {
 .summary-filters .how {
   height: 40px;
   padding: 0 6px;
-  color: var(--blue);
+  color: var(--accent);
 }
 .summary-item .summary-icon {
   display: grid;
   place-items: center;
-  color: var(--blue);
+  color: var(--accent);
   background: var(--hover);
   border-radius: 10px;
   height: 36px;
@@ -763,7 +763,7 @@ input[type='checkbox'] {
 }
 .account-entry[aria-current],
 .sync-shortcut {
-  color: var(--blue);
+  color: var(--accent);
 }
 .sync-shortcut {
   margin-top: 12px;
@@ -779,7 +779,7 @@ input[type='checkbox'] {
 }
 .account h3 svg,
 .account .guard-icon {
-  color: var(--blue);
+  color: var(--accent);
 }
 .account p {
   color: var(--muted);
@@ -845,7 +845,7 @@ input[type='checkbox'] {
   min-height: 42px;
 }
 .session-bar span {
-  color: var(--mint);
+  color: var(--positive);
   font-weight: 550;
   gap: 6px;
   margin-right: auto;
@@ -854,7 +854,7 @@ input[type='checkbox'] {
   min-height: 36px;
 }
 .account p.success-msg {
-  color: var(--mint);
+  color: var(--positive);
 }
 .review-box,
 .circle-note,
@@ -948,14 +948,14 @@ input[type='checkbox'] {
   line-height: 1.55;
 }
 .practice progress {
-  accent-color: var(--blue);
+  accent-color: var(--accent);
   width: 100%;
   height: 6px;
 }
 .practice h2 svg,
 .practice .step,
 .practice strong {
-  color: var(--blue);
+  color: var(--accent);
 }
 .practice .choice {
   background: var(--well);
@@ -970,7 +970,7 @@ input[type='checkbox'] {
 }
 .practice .choice[aria-pressed='true'],
 .practice .choice:enabled:hover {
-  border-color: var(--blue);
+  border-color: var(--accent);
   background: var(--hover);
 }
 .practice label,

@@ -13,7 +13,8 @@ import {
   Pause,
 } from 'lucide-react'
 import { mediaKind, enhanced } from './media.ts'
-import { feedDate, feedStatus, feedCount } from './reputation.ts'
+import {useListStatus} from './Coverage.tsx'
+import { feedDate, feedCount } from './reputation.ts'
 import { WarningUpdates, useUpdates } from './Updates.tsx'
 import type { Kind } from './signals.ts'
 
@@ -61,7 +62,7 @@ export function setupShare(receive: (s: Shared) => void) {
     const key = location.hash.match(/^#share=([a-f0-9-]{36})$/)?.[1]
     if (key) history.replaceState(null, '', '/')
     try {
-      const registration = await navigator.serviceWorker.register('/sw.js')
+      const registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
       if (!key) return
       const channel = new MessageChannel()
       channel.port1.onmessage = (e) => {
@@ -79,6 +80,7 @@ export function setupShare(receive: (s: Shared) => void) {
   }
 }
 type PackStatus = {
+  saved?:string[]
   bytes: number
   total: number
   active: boolean
@@ -137,7 +139,7 @@ function OfflineFiles() {
       window.removeEventListener('focus', refresh)
     }
   }, [])
-  const ready = status && status.bytes === status.total
+  const ready = status && status.total>0 && status.bytes === status.total && !problem
   const active = working || status?.active
   return (
     <section className="panel results offline">
@@ -172,6 +174,23 @@ function OfflineFiles() {
                     : 'Optional'}
             </span>
           </div>
+          <details className="resources">
+          <summary>Offline resource details</summary>
+          <p>These files download from this app when a feature runs or when you choose to prepare all files. Your own content stays on this device.</p>
+          {Object.entries({
+            'English phishing':['models/text.onnx','models/vocab.txt'],
+            'Image and video':['models/image.onnx'],
+            'Speech patterns':['models/voice.onnx'],
+            'English transcription':['models/transcript.onnx'],
+            'English text recognition':['runtime/worker.min.js','runtime/eng.traineddata.gz','runtime/tesseract-core-lstm.wasm.js'],
+            'Content Credentials':['runtime/credentials.mjs','runtime/c2pa.wasm'],
+          }).map(([name,files])=>{
+            const needed=files[0].startsWith('models/')?[...files,'inference.js','runtime/ort.wasm.bundle.min.mjs','runtime/ort-wasm-simd-threaded.wasm','runtime/ort-wasm-simd-threaded.mjs']:files
+            const available=status.saved&&needed.every(file=>status.saved!.includes('/'+file))
+            return <div key={name}><span>{name}</span><strong>{problem||!status.saved?'Unknown':available?'Saved':'Not fully saved'}</strong></div>
+          })}
+          <p>Saved files still need a compatible device and readable input. The English speech model flagged two of twelve human recordings in a small test.</p>
+          </details>
           <div className="resultActions">
             {active ? (
               <button className="secondary" onClick={() => void control('cancel')}>
@@ -246,7 +265,8 @@ export function Guard({ account }: { account?: () => void }) {
     'serviceWorker' in navigator &&
     location.hostname !== 'android.aegis.invalid' &&
     !import.meta.env.DEV
-  const available = feedStatus() === 'available'
+  const list = useListStatus()
+  const available = list === 'available'
   const [install, setInstall] = useState(Boolean(installation))
   useEffect(() => {
     const ready = () => setInstall(true)
@@ -275,7 +295,7 @@ export function Guard({ account }: { account?: () => void }) {
           <div>
             <span>Domain list</span>
             <strong className={available ? 'ready' : 'caution'}>
-              {available ? feedCount.toLocaleString() + ' entries' : feedStatus()}
+              {available ? feedCount.toLocaleString() + ' entries' : list}
             </strong>
           </div>
           <div>
@@ -291,7 +311,7 @@ export function Guard({ account }: { account?: () => void }) {
         <p className="fine">
           CERT Polska and PhishDestroy · Updated{' '}
           {new Date(feedDate).toLocaleDateString(undefined, { dateStyle: 'medium' })}.{' '}
-          {available
+          {list==='loading'?'Checking the local snapshot…':available
             ? 'New threats may be missing.'
             : 'This build checks address structure only. Get a fresh list before relying on domain matches.'}
         </p>
@@ -304,7 +324,7 @@ export function Guard({ account }: { account?: () => void }) {
         {!canStore && (
           <p>
             {enhanced
-              ? 'This edition uses locally packaged models.'
+              ? location.hostname==='android.aegis.invalid'?'This edition uses locally packaged models.':'Offline storage is not available in this browser.'
               : 'This edition uses local rules, QR scanning and media inspection. OCR and models require the full web version.'}
           </p>
         )}

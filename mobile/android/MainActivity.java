@@ -31,7 +31,8 @@ public final class MainActivity extends Activity {
     WebSettings settings=view.getSettings();
     settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);
     settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);
-    settings.setSaveFormData(false);settings.setBlockNetworkLoads(true);
+    view.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
+    settings.setBlockNetworkLoads(true);
     view.setWebChromeClient(new WebChromeClient(){
       @Override public boolean onShowFileChooser(WebView web,ValueCallback<Uri[]> result,FileChooserParams params){
         if(picker!=null)picker.onReceiveValue(null);
@@ -71,13 +72,22 @@ public final class MainActivity extends Activity {
     });
     view.loadUrl(HOME);
   }
+  private static Uri sharedUri(Intent intent){
+    if(Build.VERSION.SDK_INT >= 33){
+      return intent.getParcelableExtra(Intent.EXTRA_STREAM,Uri.class);
+    }
+    // Android 9–12 have no typed overload. Check the value before using it.
+    @SuppressWarnings("deprecation")
+    Parcelable stream=intent.getParcelableExtra(Intent.EXTRA_STREAM);
+    return stream instanceof Uri ? (Uri)stream : null;
+  }
   private void receive(Intent intent){
     JSONObject payload=new JSONObject();
     try{
       String text=intent.getStringExtra(Intent.EXTRA_TEXT);
       if(text!=null&&text.length()<=10000)payload.put("text",text);
       if(text!=null&&text.length()>10000)throw new IOException();
-      Uri uri=intent.getParcelableExtra(Intent.EXTRA_STREAM);
+      Uri uri=sharedUri(intent);
       if(uri!=null){
         if(!"content".equals(uri.getScheme()))throw new IOException();
         String mime=getContentResolver().getType(uri);

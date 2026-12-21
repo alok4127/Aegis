@@ -1,7 +1,25 @@
 import feed from './feed.json' with { type: 'json' }
 import { getDomain } from 'tldts'
+import {loadIndex,type Packed} from './domainIndex.ts'
 
-let known = new Set<string>(feed.hashes)
+const packed=(feed as typeof feed & {packed?:Packed}).packed
+type Index=Pick<Set<string>,'size'|'has'>
+let known:Index = new Set<string>(feed.hashes)
+let pending:Promise<void>|undefined
+export let loading=!!packed
+export function prepareLists(){
+  return pending ??= (async()=>{
+    try{
+      await restoreSnapshot()
+      if(packed && !override) {
+        const index=await loadIndex(packed)
+        if(!override){known=index;feedCount=index.size}
+      }
+    }catch{/* An unavailable list is reported separately from a negative match. */}
+    finally{loading=false;window.dispatchEvent(new Event('aegis-lists'))}
+  })()
+}
+export async function waitForLists(){await pending}
 export let feedDate = feed.date
 export let feedCount = known.size
 export let currentSources = feed.sources
@@ -57,12 +75,13 @@ export async function applySnapshot(value: typeof feed | null, persist = true) {
     currentSources.some((base) => value.sources.some((s) => s.name === base.name && s.date < base.date))
   )
     throw Error('The update is older than your current list.')
+  const index = !value && packed ? await loadIndex(packed) : new Set(next.hashes)
   if (persist) {
     const cache = await caches.open(listCache)
     if (value) await cache.put(listKey, Response.json(value))
     else await cache.delete(listKey)
   }
-  known = new Set(next.hashes)
+  known = index
   feedDate = next.date
   feedCount = known.size
   currentSources = next.sources

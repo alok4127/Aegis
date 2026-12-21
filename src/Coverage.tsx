@@ -10,40 +10,34 @@ import {
   CircleHelp,
   ShieldAlert,
 } from 'lucide-react'
-import { feedDate, feedStatus, feedCount } from './reputation.ts'
+import { feedDate, feedStatus, feedCount, loading } from './reputation.ts'
 import { enhanced } from './media.ts'
 import type { Report } from './signals.ts'
 
-export function Coverage({ open, privacy }: { open: () => void; privacy: () => void }) {
-  const [status, setStatus] = useState(feedStatus)
-  useEffect(() => {
-    const refresh = () => setStatus(feedStatus())
-    const timer = setInterval(refresh, 60000)
-    window.addEventListener('focus', refresh)
-    window.addEventListener('aegis-lists', refresh)
-    return () => {
-      clearInterval(timer)
-      window.removeEventListener('focus', refresh)
-      window.removeEventListener('aegis-lists', refresh)
-    }
-  }, [])
-  return (
-    <div className="coverage-bar" aria-label="Current protection" role="group">
-      <button onClick={open}>
-        <ShieldCheck size={18} /> Checks ready <ChevronRight size={14} />
-      </button>
-      <button onClick={open} className={status === 'available' ? '' : 'stale'}>
-        <Database size={16} />
-        {status === 'available' ? 'Lists current' : 'Lists ' + status}
-      </button>
-      <button onClick={privacy}>
-        <LockKeyhole size={16} />
-        On-device analysis
-      </button>
-    </div>
-  )
+export function useListStatus() {
+  const read=()=>loading?'loading' as const:feedStatus()
+  const [status,setStatus]=useState(read)
+  useEffect(()=>{
+    const refresh=()=>setStatus(read())
+    refresh()
+    const timer=setInterval(refresh,60000)
+    window.addEventListener('focus',refresh)
+    window.addEventListener('aegis-lists',refresh)
+    return ()=>{clearInterval(timer);window.removeEventListener('focus',refresh);window.removeEventListener('aegis-lists',refresh)}
+  },[])
+  return status
+}
+export function Coverage({open,privacy}:{open:()=>void;privacy:()=>void}){
+  const status=useListStatus()
+  return <div className="coverage-bar">
+    <button onClick={open} aria-haspopup="dialog"><Database size={16}/>
+    <span className={status==='expired'||status==='unavailable'?'caution':''}>{status==='available'?'Warning lists updated '+new Date(feedDate).toLocaleDateString(undefined,{dateStyle:'medium'}):status==='loading'?'Checking warning lists…':'Warning lists '+status+' · Address rules only'}</span>
+    <ChevronRight size={15}/></button>
+    <button onClick={privacy}><LockKeyhole size={15}/>Privacy controls</button>
+  </div>
 }
 export function CoverageDetails() {
+  const status=useListStatus()
   const [pack, setPack] = useState('Checking local files…')
   const web = enhanced && location.hostname !== 'android.aegis.invalid'
   useEffect(() => {
@@ -89,7 +83,7 @@ export function CoverageDetails() {
         <Database /> Domain warnings
       </h3>
       <p>
-        {feedStatus() === 'available'
+        {status==='loading'?'Checking the local snapshot…':status === 'available'
           ? feedCount.toLocaleString() + ' domain entries from CERT Polska and PhishDestroy.'
           : 'List ' + feedStatus() + '. Only address rules are available.'}{' '}
         Snapshot dated {new Date(feedDate).toLocaleDateString(undefined, { dateStyle: 'medium' })}.

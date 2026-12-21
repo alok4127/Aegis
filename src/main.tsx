@@ -1,13 +1,14 @@
+import './navigationMotion'
 import { Certificate } from './Certificate.tsx'
+import { version } from '../package.json'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
+  ArrowRight,
   ArrowUpRight,
   CircleUserRound,
   BookOpen,
   Check,
-  ChevronRight,
-  CircleHelp,
   Clipboard,
   Download,
   Upload,
@@ -21,23 +22,21 @@ import {
   Mail,
   MessageSquare,
   Moon,
+  Menu,
   Package,
   RotateCcw,
   ScanLine,
-  ShieldAlert,
-  ShieldCheck,
   Sun,
   X,
   Bookmark,
   Flag,
-  CircleAlert,
   Monitor,
 } from 'lucide-react'
 import './style.css'
 import './extra.css'
 import './dashboard.css'
-import { Coverage, CoverageDetails, Evidence } from './Coverage.tsx'
-import { Shield, Users, Image, Mic, Video, CloudOff } from 'lucide-react'
+import { Coverage, CoverageDetails } from './Coverage.tsx'
+import { ChevronLeft, Shield, Users, Image, Mic, Video, FileUp } from 'lucide-react'
 import { validateFile, transcribe, enhanced, formats, isMedia, inspectMedia, predict } from './media.ts'
 import { Guard, receiveShared, setupShare } from './Guard.tsx'
 import { RecentChecks, SummaryList } from './Summaries.tsx'
@@ -49,16 +48,16 @@ import { Vault } from './Vault.tsx'
 import { kinds } from './signals.ts'
 import { analyze, limit, type Destination } from './engine.ts'
 import { signals, labels, nextSteps, type Kind, type Report } from './signals.ts'
-import { Shield as HeroShield } from './Shield.tsx'
+import { Details } from './Results.tsx'
 import { directory, inspectHeaders } from './identity.ts'
 import { How, Privacy, Guide, TextActions } from './Guides.tsx'
 
 const modes = [
-  { kind: 'Message', icon: MessageSquare, placeholder: 'Paste a text message or conversation here…' },
+  { kind: 'Message', icon: MessageSquare, placeholder: 'Paste or type a message here…' },
   {
     kind: 'Email',
     icon: Mail,
-    placeholder: 'Paste the email, including the sender and subject if available…',
+    placeholder: 'Paste the email with its From and Reply-To lines, if available…',
   },
   { kind: 'Link', icon: Link2, placeholder: 'Paste a link or domain, e.g. example.com' },
 ] as const
@@ -73,22 +72,29 @@ const examples = [
     kind: 'Message',
     icon: Landmark,
     title: 'Bank alert',
+    clues: [['Time pressure', 'within 2 hours', 'A short deadline gives you less time to check the sender.'],
+            ['Secret code', 'enter your OTP', 'Never share a one-time code in response to a message.']],
     text: 'URGENT: Your bank account will be suspended within 2 hours. Update your KYC immediately at https://secure-bank-login.example/verify and enter your OTP.',
   },
   {
     kind: 'Email',
     icon: Package,
     title: 'Delivery notice',
+    clues: [['Reply address', 'agent@billing.example', 'The reply address uses a different domain from the sender.'],
+            ['Payment request', '₹25', 'Check the charge in the courier’s official app before paying.']],
     text: 'From: Parcel Service <support@delivery.example>\nReply-To: agent@billing.example\nSubject: Parcel on hold\n\nWe could not deliver your parcel. Pay a small delivery fee of ₹25 within 24 hours to confirm your address: https://parcel-fees.example/',
   },
   {
     kind: 'Link',
     icon: Gift,
     title: 'Prize giveaway',
+    clues: [['Lookalike name', 'amaz0n', 'A zero replaces the letter o in the domain.'],
+            ['Prize claim', 'claim-prize', 'An unexpected reward is a reason to verify the sender independently.']],
     text: 'http://amaz0n-rewards.example/claim-prize',
   },
 ] as const
 type Modal =
+  | 'Navigation'
   | 'How it works'
   | 'Protection status'
   | 'Privacy'
@@ -233,6 +239,7 @@ function Dialog({ title, close, children }: { title: string; close: () => void; 
   }, [])
   return (
     <dialog
+      className={title === 'Navigation' ? 'navigation-sheet' : undefined}
       aria-labelledby="modal-title"
       ref={ref}
       onCancel={close}
@@ -252,109 +259,13 @@ function Dialog({ title, close, children }: { title: string; close: () => void; 
     </dialog>
   )
 }
-function DomainReview({ items }: { items: Destination[] }) {
-  if (!items.length) return null
-  const domains = Array.from(new Map(items.map((d) => [JSON.stringify(d), d])).values())
-  return (
-    <div className="domain-review">
-      <h3>
-        <Link2 size={18} /> Domains checked
-      </h3>
-      {domains.map((item, i) => (
-        <div key={i} className="domain-row">
-          <span className="domain-source">{item.source}</span>
-          <bdi dir="ltr">{item.domain}</bdi>
-          <span className={item.listed ? 'match' : item.warnings.length ? 'caution' : ''}>
-            {item.listed
-              ? 'Warning list match'
-              : item.warnings.length
-                ? signals[item.warnings[0]][1]
-                : item.listed === null
-                  ? 'List unavailable'
-                  : 'No list match'}
-          </span>
-        </div>
-      ))}
-      <p className="fine">
-        Only domains are shown. No page was visited. A missing match cannot establish safety. These
-        details are excluded from history.
-      </p>
-    </div>
-  )
-}
-function Details({ report: r, domains = [] }: { report: Report; domains?: Destination[] }) {
-  const steps = nextSteps(r)
-  const priority = r.level === 'high' || r.level === 'suspicious'
-  const Icon =
-    r.level === 'low'
-      ? ShieldCheck
-      : r.level === 'verify' || r.level === 'unknown'
-        ? CircleHelp
-        : ShieldAlert
-  return (
-    <>
-      <div className={'verdict ' + r.level}>
-        <Icon size={36} />
-        <div>
-          <h2>{labels[r.level][0]}</h2>
-          <p>{labels[r.level][1]}</p>
-        </div>
-      </div>
-      {priority && (
-        <div className="priority">
-          <ShieldCheck size={20} />
-          <div>
-            <strong>Aegis Protect · First step</strong>
-            <p>{steps[0]}</p>
-          </div>
-        </div>
-      )}
-      <DomainReview items={domains} />
-      {r.reasons.length > 0 && (
-        <>
-          <h3>Warning signs</h3>
-          <div className="reasons">
-            {r.reasons.map((id) => (
-              <div key={id}>
-                <CircleAlert size={18} />
-                <div>
-                  <strong>{signals[id][1]}</strong>
-                  <p>{signals[id][2]}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-      <h3>{priority ? 'Other precautions' : 'What to do next'}</h3>
-      <ul>
-        {steps.slice(priority ? 1 : 0).map((s) => (
-          <li key={s}>{s}</li>
-        ))}
-      </ul>
-      <div className="note">
-        {r.kind !== 'Link' && 'Selected English and regional language patterns. '}
-        {r.links > 0 &&
-          r.links +
-            ' ' +
-            (r.links === 1 ? 'address' : 'addresses') +
-            ' checked. ' +
-            (r.feed === 'available'
-              ? 'Includes local CERT Polska and PhishDestroy lists. '
-              : 'Domain list ' + r.feed + '. Coverage may be incomplete. ')}
-        {r.partial && 'Some links could not be checked. The limit is 20 links plus sender domains. '}
-        Links were not opened. Aegis cannot verify identity or rule out scams.
-      </div>
-    </>
-  )
-}
 const themes = ['Dark', 'Light', 'System'] as const
 type Theme = (typeof themes)[number]
 function getTheme(): Theme {
   try {
-    return themes.find((t) => t === localStorage.getItem('aegis.theme')) || 'Dark'
+    return themes.find((t) => t === localStorage.getItem('aegis.theme')) || 'System'
   } catch {
-    return 'Dark'
+    return 'System'
   }
 }
 function Playback({ file, kind }: { file: File; kind: 'Voice' | 'Video' }) {
@@ -467,11 +378,21 @@ function Playback({ file, kind }: { file: File; kind: 'Voice' | 'Video' }) {
   )
 }
 function App() {
+  const [compact, setCompact] = useState(() => {
+    try { return localStorage.getItem('aegis.compact') === '1' } catch { return false }
+  })
+  function toggleSidebar() {
+    try { localStorage.setItem('aegis.compact', compact ? '0' : '1') } catch { /* In-memory fallback. */ }
+    setCompact(!compact)
+  }
+  const sidebarLabel = compact ? 'Expand sidebar' : 'Collapse sidebar'
   const [theme, setTheme] = useState<Theme>(getTheme)
   const [page, setPage] = useState<Page>('Check')
   const [modal, setModal] = useState<Modal | null>(null)
   const [kind, setKind] = useState<Kind>('Message')
   const [draft, setDraft] = useState('')
+  const exercise = examples.find(item => item.text === draft && item.kind === kind)
+  const [clue, setClue] = useState<string>('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [report, setReport] = useState<Report | null>(null)
@@ -481,6 +402,10 @@ function App() {
   const [feedback, setFeedback] = useState('Risk too high')
   const input = useRef<HTMLTextAreaElement>(null)
   const generation = useRef(0)
+  const heading=useRef<HTMLHeadingElement>(null)
+  const [dragging,setDragging]=useState(false)
+  const [validating,setValidating]=useState(false)
+  const requestFile=useRef(0)
   const focus = () => requestAnimationFrame(() => input.current?.focus())
   const current = [...modes, ...extraModes].find((m) => m.kind === kind)
   const [file, assignFile] = useState<File | null>(null)
@@ -490,12 +415,30 @@ function App() {
   const [listening, setListening] = useState(false)
   const speechInput = useRef<HTMLTextAreaElement>(null)
   function setFile(next: File | null) {
+    requestFile.current++
+    setValidating(false)
     assignFile(next)
     setFileId((x) => x + 1)
     setReview(false)
     setTranscript('')
     setListening(false)
     setError('')
+  }
+  async function chooseFile(files: FileList|null) {
+    if (!isMedia(kind)||busy||!files?.length) return
+    const candidate=files[0]
+    setFile(null)
+    const id=requestFile.current
+    setValidating(true)
+    try {
+      if(files.length!==1)throw Error('Choose one file at a time.')
+      await validateFile(candidate,kind)
+      if(requestFile.current===id)setFile(candidate)
+    }catch(e){
+      if(requestFile.current===id)setError(e instanceof Error && !(e instanceof DOMException) ? e.message : 'Could not read this file. Choose a local copy.')
+    }finally{
+      if(requestFile.current===id)setValidating(false)
+    }
   }
   const [observed, setObserved] = useState('')
   const [expected, setExpected] = useState('')
@@ -557,12 +500,6 @@ function App() {
     }
     sync()
     light.addEventListener('change', sync)
-    try {
-      if (theme !== 'Dark') localStorage.setItem('aegis.theme', theme)
-      else localStorage.removeItem('aegis.theme')
-    } catch {
-      /* session-only */
-    }
     return () => light.removeEventListener('change', sync)
   }, [theme])
   useEffect(() => {
@@ -613,6 +550,7 @@ function App() {
     const example = examples[i]
     reset()
     setKind(example.kind)
+    setClue('')
     setDraft(example.text)
     focus()
   }
@@ -622,11 +560,12 @@ function App() {
       const text = await navigator.clipboard.readText()
       if (token !== generation.current) return
       if (!text) throw Error()
+      if(text.length>limit)throw Error('too long')
       setDraft(text)
       setError('')
-    } catch {
+    } catch (e) {
       if (token === generation.current)
-        setError('Paste manually with Ctrl + V, ⌘ + V, or touch and hold in the box.')
+        setError(e instanceof Error && e.message==='too long'?'Paste up to 10,000 characters at a time.':'Paste manually with Ctrl + V, ⌘ + V, or touch and hold in the box.')
     }
     focus()
   }
@@ -658,8 +597,17 @@ function App() {
       }
     }
   }
+  function cancelCheck(){
+    generation.current++
+    pending.current?.abort()
+    setBusy(false)
+    setListening(false)
+    setProgress('')
+    setError('')
+    focus()
+  }
   async function run() {
-    if (busy) return
+    if (busy || validating) return
     const token = ++generation.current
     setBusy(true)
     setError('')
@@ -704,6 +652,7 @@ function App() {
       }
       signal.throwIfAborted()
       let domains: Destination[] = []
+      setProgress('Checking for warning signs…')
       const result = await analyze(kind, body, undefined, {
         expected,
         sender: observed,
@@ -713,14 +662,6 @@ function App() {
         },
       })
       if (kind === 'Email') findings.push(...inspectHeaders(body).notes)
-      if (expected && (observed || kind === 'Email' || kind === 'Link'))
-        findings.push(
-          result.reasons.includes('mismatch')
-            ? 'The compared domains differ. Use the organization’s independently confirmed app or website.'
-            : kind === 'Link'
-              ? 'The submitted address matches the reference domain. This cannot verify redirects or the page contents.'
-              : 'The registered domains match. The sender’s identity is still unverified.',
-        )
       if (token === generation.current) {
         setLanguageChecked(Boolean(body.trim()))
         setNotes(findings)
@@ -733,11 +674,12 @@ function App() {
       if (token !== generation.current) return
       setDestinations(domains)
       setReport(result)
+      requestAnimationFrame(()=>heading.current?.focus({preventScroll:true}))
       setDraft('')
       window.scrollTo(0, 0)
     } catch (e) {
       if (token === generation.current) {
-        setError(e instanceof Error ? e.message : 'This input could not be checked.')
+        setError(e instanceof Error && !(e instanceof DOMException || e instanceof TypeError) ? e.message : 'This check could not finish. Check the format or reload Aegis and try again.')
         focus()
       }
     } finally {
@@ -755,6 +697,71 @@ function App() {
     },
     remove: (r: Report) => updateHistory(saved.filter((item) => item.date !== r.date)),
   }
+  const comparison = (
+    <details
+      key={kind}
+      className={kind === 'Message' ? 'directory message-reference' : 'directory'}
+      open={kind === 'Interaction'}
+    >
+      <summary>
+        <Landmark size={16} />{' '}
+        {kind === 'Interaction'
+          ? 'Compare an organization'
+          : kind === 'Message'
+            ? 'Compare links with a website'
+            : 'Compare with an official website'}{' '}
+        <small>Optional</small>
+      </summary>
+      <label>
+        Reference directory
+        <select
+          value={directory.some((d) => d[1] === expected) ? expected : ''}
+          disabled={busy}
+          onChange={(e) => setExpected(e.target.value)}
+        >
+          <option value="">Enter your own domain</option>
+          {directory.map(([name, host]) => (
+            <option key={host} value={host}>
+              {name} · {host}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p>
+        Choose a website you know independently. Aegis compares the registered domain with each link and
+        any sender address. An organization may use other domains for partners.
+      </p>
+      {(kind === 'Link' || kind === 'Message') && (
+        <label>
+          Known official domain
+          <input
+            value={expected}
+            maxLength={255}
+            placeholder="example.org"
+            autoComplete="off"
+            spellCheck={false}
+            disabled={busy}
+            onChange={(e) => setExpected(e.target.value)}
+          />
+        </label>
+      )}
+    </details>
+  )
+  const navigation = (
+    <nav aria-label="Main">
+      {pages.map(({ name, icon: Icon }) => (
+        <button
+          key={name}
+            title={name} aria-label={name}
+            aria-current={page === name ? 'page' : undefined}
+          onClick={() => { setModal(null); navigate(name) }}
+        >
+          <Icon size={18} />
+          {name}
+        </button>
+      ))}
+    </nav>
+  )
   const errorLine = error && (
     <p className="error" role="alert">
       {error}
@@ -762,24 +769,24 @@ function App() {
   )
   return (
     <>
-      <header>
+      <header data-compact={compact}>
         <div className="top">
+          <button className="mobile-menu" aria-label="Open navigation" aria-haspopup="dialog"
+            aria-expanded={modal === 'Navigation'} onClick={event => {
+              event.currentTarget.focus({ preventScroll: true })
+              setModal('Navigation')
+            }}>
+            <Menu size={22}/>
+          </button>
           <button className="brand" onClick={() => navigate('Check')}>
             <img src="/aegis.svg" alt="" />
             Aegis
           </button>
-          <nav aria-label="Main">
-            {pages.map(({ name, icon: Icon }) => (
-              <button
-                key={name}
-                aria-current={page === name ? 'page' : undefined}
-                onClick={() => navigate(name)}
-              >
-                <Icon size={18} />
-                {name}
-              </button>
-            ))}
-          </nav>
+          <button type="button" className="rail-toggle" aria-expanded={!compact} title={sidebarLabel}
+            aria-label={sidebarLabel} onClick={toggleSidebar}>
+            <ChevronLeft size={18} aria-hidden="true" />
+          </button>
+          {navigation}
           <div className="tools">
             {accountsEnabled && (
               <button
@@ -789,7 +796,7 @@ function App() {
                 title="Account and family"
                 onClick={() => navigate('Account')}
               >
-                <CircleUserRound size={21} />
+                <CircleUserRound size={21} /><span>Account and family</span>
               </button>
             )}
             <button
@@ -798,42 +805,41 @@ function App() {
               title="Appearance"
               onClick={() => setModal('Appearance')}
             >
-              {theme === 'Light' ? <Moon size={20} /> : <Sun size={20} />}
+              {theme === 'Light' ? <Moon size={20} /> : <Sun size={20} />}<span>Appearance</span>
             </button>
-            <button className="emergency" onClick={() => setModal('Emergency help')}>
+            <button className="emergency" title="Emergency help" aria-label="Emergency help" onClick={() => setModal('Emergency help')}>
               <LifeBuoy size={18} />
               Emergency<span> help</span>
             </button>
           </div>
         </div>
       </header>
-      <main>
+      <main key={page}>
         {page === 'Check' && !report && (
           <>
-            <section className="hero">
-              <HeroShield />
+            <section className="hero" onPointerMove={event=>{
+              if(event.pointerType!=='mouse'||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+              const box=event.currentTarget.getBoundingClientRect()
+              event.currentTarget.style.setProperty('--look',((event.clientX-box.left)/box.width-.5)*24+'px')
+            }} onPointerLeave={event=>event.currentTarget.style.removeProperty('--look')}>
+              <svg className="focus-eye" viewBox="0 0 240 86" fill="none" stroke="currentColor" aria-hidden="true">
+                <path opacity=".4" d="M0 43H61M179 43H240M63 24V10H77M163 10H177V24M177 62V76H163M77 76H63V62"/>
+                <g key={kind}>
+                  <path className="eye-line" strokeWidth="2" pathLength="1" d="M66 43Q120 -14 174 43Q120 100 66 43Z"/>
+                  <g className="look">
+                    <circle cx="120" cy="43" r="21" strokeDasharray="1 3" strokeWidth="3"/>
+                    <circle cx="120" cy="43" r="15"/>
+                    <path fill="currentColor" d="M120 33a10 10 0 1 0 10 10 10 10 0 0 1-10-10Z"/>
+                  </g>
+                  <path className="shutter" d="M82 15V71" strokeWidth="2"/>
+                </g>
+              </svg>
               <div className="intro">
-                <h1>
-                  Your digital world,
-                  <br />
-                  <span>protected.</span>
-                </h1>
-                <p>Intelligent protection against digital deception.</p>
+                <h1>Check before you trust<span>.</span></h1>
+                <p>Review a suspicious message, link or file for warning signs.</p>
               </div>
             </section>
-            <Coverage open={() => setModal('Protection status')} privacy={() => setModal('Privacy')} />
             <section className="panel checker" aria-label="Scam checker">
-              <div className="check-heading">
-                <h2>Check something suspicious</h2>
-                <button
-                  className="how"
-                  aria-label="How it works"
-                  onClick={() => setModal('How it works')}
-                >
-                  <CircleHelp size={17} />
-                  <span>How it works</span>
-                </button>
-              </div>
               <div className="tabs">
                 <div role="group" aria-label="Input type">
                   {[...modes, ...extraModes].map(({ kind: k, icon: Icon }) => (
@@ -851,14 +857,20 @@ function App() {
                   ))}
                 </div>
               </div>
+              <div className="check-heading">
+                <h2 id="input-heading">{kind==='Message'?'Message text':kind==='Email'?'Email details':kind==='Link'?'Website address':kind==='Interaction'?'Sender or conversation':kind==='Voice'?'Voice recording':kind+' file'}</h2>
+                <button type="button" className="how" aria-label="How it works" onClick={()=>setModal('How it works')}><Info size={16}/>How it works</button>
+              </div>
               {isMedia(kind) && (
                 <div className="media">
                   <label
-                    className="upload"
+                    className={'upload'+(dragging?' dragging':'')}
+                    onDragEnter={()=>setDragging(true)}
+                    onDragLeave={()=>setDragging(false)}
                     onDragOver={(e) => e.preventDefault()}
                     onDrop={(e) => {
                       e.preventDefault()
-                      if (!busy) setFile(e.dataTransfer.files[0] || null)
+                      setDragging(false);void chooseFile(e.dataTransfer.files)
                     }}
                   >
                     <input
@@ -867,14 +879,13 @@ function App() {
                       disabled={busy}
                       accept={formats[kind]}
                       onChange={(e) => {
-                        setFile(e.target.files?.[0] || null)
+                        void chooseFile(e.target.files)
                         e.target.value = ''
-                        setError('')
                       }}
                     />
-                    <CloudOff size={24} />
+                    <FileUp size={24} />
                     <strong>
-                      {file
+                      {validating?'Checking file format…':file
                         ? file.name
                         : 'Choose ' +
                           (kind === 'Voice'
@@ -975,7 +986,7 @@ function App() {
                           {listening && (
                             <div className="spread progress" role="status">
                               {progress}
-                              <button className="secondary" onClick={() => pending.current?.abort()}>
+                              <button className="secondary" onClick={cancelCheck}>
                                 Cancel transcription
                               </button>
                             </div>
@@ -986,56 +997,12 @@ function App() {
                   )}
                 </div>
               )}
-              {(kind === 'Email' || kind === 'Link' || kind === 'Interaction') && (
-                <details key={kind} className="directory" open={kind === 'Interaction'}>
-                  <summary>
-                    <Landmark size={16} />{' '}
-                    {kind === 'Interaction'
-                      ? 'Compare an organization'
-                      : 'Compare with an official website'}{' '}
-                    <small>Optional</small>
-                  </summary>
-                  <label>
-                    Reference directory
-                    <select
-                      value={directory.some((d) => d[1] === expected) ? expected : ''}
-                      disabled={busy}
-                      onChange={(e) => setExpected(e.target.value)}
-                    >
-                      <option value="">Enter your own domain</option>
-                      {directory.map(([name, host]) => (
-                        <option key={host} value={host}>
-                          {name} · {host}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <p>
-                    These are selected website domains. Organizations may use other domains for mail and
-                    partners. A match cannot verify a person.
-                  </p>
-                  {kind === 'Link' && (
-                    <label>
-                      Known official domain
-                      <input
-                        value={expected}
-                        maxLength={255}
-                        placeholder="example.org"
-                        autoComplete="off"
-                        spellCheck={false}
-                        disabled={busy}
-                        onChange={(e) => setExpected(e.target.value)}
-                      />
-                    </label>
-                  )}
-                </details>
-              )}
-              {kind==='Link'&&<Certificate address={draft}/>}
+              {(kind === 'Link' || kind === 'Email' || kind === 'Interaction') && comparison}
               {(kind === 'Interaction' || kind === 'Email') && (
                 <div className="identity">
                   <p>
                     {kind === 'Email'
-                      ? 'Optional business check. Compare the From header with an independently known domain. Enter a sender if the email has no From header.'
+                      ? 'Optional business check. Compare links and sender addresses with a known website. If the From header is missing, you can enter the sender yourself.'
                       : 'Compare a sender with a known domain or check a conversation for pressure and impersonation.'}
                   </p>
                   <div className="pair">
@@ -1069,8 +1036,9 @@ function App() {
                 </div>
               )}
               <div className={'editor ' + (media || kind === 'Interaction' ? 'compact' : '')}>
+                <span aria-hidden="true" className="read-sweep" key={kind+(exercise?.title??'')+clue}/>
                 <textarea
-                  aria-label={kind + ' to check'}
+                  aria-label={kind + ' to check'} aria-describedby="limit" aria-invalid={draft.length>limit}
                   placeholder={media ? 'Optional context, caption or transcript…' : current?.placeholder}
                   autoComplete="off"
                   autoCorrect="off"
@@ -1110,11 +1078,26 @@ function App() {
                       Paste
                     </button>
                   )}
-                  <span className={draft.length > limit ? 'error' : ''}>
+                  <span id="limit" className={draft.length > limit ? 'error' : ''}>
                     {draft.length.toLocaleString('en-US')} / 10,000
                   </span>
                 </div>
               </div>
+              {kind === 'Message' && (expected || /\S[.。]\S|https?:/i.test(draft)) && comparison}
+              {exercise && <div className="clues" aria-label="Practice clues" role="group">
+                <strong>Spot the warning signs</strong>
+                {exercise.clues.map(([label, fragment])=><button type="button" key={fragment}
+                  aria-pressed={clue===fragment} onClick={()=>{
+                    const start=draft.indexOf(fragment)
+                    setClue(fragment)
+                    if (input.current && start>=0) {
+                      input.current.focus({preventScroll:true})
+                      input.current.setSelectionRange(start,start+fragment.length)
+                    }
+                  }}>{label}</button>)}
+                <p aria-live="polite">{exercise.clues.find(([,fragment])=>fragment===clue)?.[2] ?? 'Select a clue to highlight it in the example.'}</p>
+              </div>}
+              {kind === 'Link' && <Certificate key={fileId} address={draft} />}
               {canDeep && (
                 <label className="deep">
                   <input
@@ -1127,9 +1110,9 @@ function App() {
                     {media ? 'Deeper media analysis' : 'Local phishing model'}
                     <small>
                       {media
-                        ? 'Experimental · Models and Content Credentials use up to 250 MB'
-                        : 'Experimental · About 80 MB of model files'}{' '}
-                      from this site. Content stays here.
+                        ? 'Experimental · Extra files may download from this app'
+                        : 'Optional · About 80 MB on first use'}{' '}
+
                     </small>
                   </span>
                 </label>
@@ -1137,7 +1120,7 @@ function App() {
               {busy && !listening && (
                 <div className="spread progress" role="status">
                   {progress || 'Checking…'}
-                  <button className="secondary" onClick={() => reset()}>
+                  <button className="secondary" onClick={cancelCheck}>
                     Cancel
                   </button>
                 </div>
@@ -1146,12 +1129,11 @@ function App() {
               <div className="actions spread">
                 <button className="private" onClick={() => setModal('Privacy')}>
                   <LockKeyhole size={16} />
-                  Private by default. Nothing is uploaded.
+                  Checked on this device
                   <Info size={15} />
                 </button>
-                <button className="primary" disabled={busy} onClick={run}>
-                  <ScanLine size={21} />
-                  {busy ? (listening ? 'Transcribing…' : 'Checking…') : 'Run check'}
+                <button className="primary" disabled={busy || validating} onClick={run}>
+                  {busy ? (listening ? 'Transcribing…' : 'Checking…') : 'Run check'}<ArrowRight size={19}/>
                 </button>
               </div>
             </section>
@@ -1161,7 +1143,7 @@ function App() {
               <div>
                 {examples.map(({ title, kind: k, icon: Icon }, i) => (
                   <button
-                    key={title}
+                    key={title} data-loaded={exercise?.title===title}
                     onClick={() => {
                       if (!draft.trim() && !file && !observed && !expected) useExample(i)
                       else {
@@ -1182,12 +1164,13 @@ function App() {
                 ))}
               </div>
             </section>
+            <Coverage open={() => setModal('Protection status')} privacy={() => setModal('Privacy')} />
           </>
         )}
         {page === 'Check' && report && (
           <section className="subpage">
             <div className="spread">
-              <h1>{report.kind} check</h1>
+              <h1 tabIndex={-1} ref={heading}>{report.kind==='Interaction'?'Identity':report.kind} check</h1>
               <button
                 className="secondary"
                 onClick={() => {
@@ -1200,19 +1183,7 @@ function App() {
               </button>
             </div>
             <div className="panel results" role="status">
-              <Details report={report} domains={destinations} />
-              <Evidence report={report} languageChecked={languageChecked} />
-              {notes.length > 0 && (
-                <>
-                  <h3>Additional findings</h3>
-                  <ul>
-                    {notes.map((n, i) => (
-                      <li key={i}>{n}</li>
-                    ))}
-                  </ul>
-                  <p className="fine">These details disappear when you leave this result.</p>
-                </>
-              )}
+              <Details report={report} domains={destinations} notes={notes} languageChecked={languageChecked} help={()=>setModal('Emergency help')}/>
               <button
                 className="how saveVault"
                 onClick={() => {
@@ -1243,10 +1214,6 @@ function App() {
                   <Users size={16} />
                   Family advice
                 </button>
-                <button className="how urgent" onClick={() => setModal('Emergency help')}>
-                  Already acted?
-                  <ChevronRight size={16} />
-                </button>
               </div>
               {errorLine}
               <p className="fine">
@@ -1273,8 +1240,8 @@ function App() {
             )}
             <Vault report={vaultReport} done={() => setVaultReport(null)} />
             <p>
-              Summaries stay in this browser. Export a copy before clearing browser data or switching
-              devices. History files are unencrypted and exclude your original submissions.
+              Only summaries you choose to save appear here. Exported history files are readable and exclude the original content.
+              Deleting a summary here leaves synced copies, private profiles and exports unchanged.
             </p>
             <div className="panel results">
               {!saved.length ? (
@@ -1308,7 +1275,7 @@ function App() {
         )}
         {page === 'Safety guide' && (
           <section className="subpage">
-            <h1>Safety guide</h1>
+            <h1>Safety guide</h1><p>Pick a topic or practice spotting the signs in a sample message.</p>
             <Practice />
             <div className="panel results">
               <Guide />
@@ -1322,14 +1289,22 @@ function App() {
       </main>
       <footer>
         <div>
-          <ShieldCheck size={16} />
-          Aegis 0.7 <span>•</span> Personal digital safety
+
+          Aegis {version} <span>•</span> Local checker
         </div>
         <button onClick={() => setModal('Privacy')}>Privacy</button>
         <button onClick={() => setModal('How it works')}>How it works</button>
       </footer>
       {modal && (
-        <Dialog title={modal} close={() => setModal(null)}>
+        <Dialog title={modal} close={() => {
+          setModal(null)
+          if (modal === 'Navigation') {
+            requestAnimationFrame(() => {
+              document.querySelector<HTMLButtonElement>('.mobile-menu[aria-expanded="false"]')?.focus({ preventScroll: true })
+            })
+          }
+        }}>
+          {modal === 'Navigation' && navigation}
           {modal === 'Share safety advice' && report && (
             <>
               <p>
@@ -1369,6 +1344,7 @@ function App() {
                     className="secondary"
                     aria-pressed={theme === t}
                     onClick={() => {
+                      try {localStorage.setItem('aegis.theme',t)} catch { /* Use for this visit */ }
                       setTheme(t)
                       setModal(null)
                     }}
@@ -1444,4 +1420,5 @@ function App() {
     </>
   )
 }
-void initializeLists().finally(() => createRoot(document.getElementById('root')!).render(<App />))
+createRoot(document.getElementById('root')!).render(<App />)
+void initializeLists()

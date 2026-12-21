@@ -18,7 +18,7 @@ files = [
     "scripts/serve.mjs", "scripts/accounts.mjs", "scripts/factors.mjs", "scripts/certificate.mjs", "TRANSCRIPTION.md", "scripts/billing.mjs",
     "scripts/review-patterns.mjs", "scripts/account-snapshot.py", "scripts/practice-results.mjs", "ACCESSIBILITY.md",
 ]
-assets = {".js", ".css", ".woff2", ".json", ".onnx", ".txt", ".gz", ".wasm", ".mjs"}
+assets = {".js", ".css", ".woff2", ".json", ".onnx", ".txt", ".gz", ".wasm", ".mjs", ".bin"}
 for folder in ["assets", "models", "runtime"]:
     for item in sorted((root / "dist" / folder).iterdir()):
         if item.suffix in assets:

@@ -32,5 +32,5 @@ export function inspectHeaders(body: string) {
       'Pasted authentication results can be edited. Verify them in your mail app. Aegis cannot authenticate this email.',
     )
   else notes.push('No Authentication-Results header found. Email authentication remains unknown.')
-  return { failures, duplicate, notes }
+  return { block, failures, duplicate, notes }
 }

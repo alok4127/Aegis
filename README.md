@@ -1,4 +1,4 @@
-# Aegis 0.7
+# Aegis 0.8.0 · local test build
 
 Open the **[full local app](http://127.0.0.1:4175/)**. If the preview has stopped, double-click **Start Aegis.cmd** from this folder. It serves the built files with Node.js on this computer only. Keep the terminal open while using the app. **Aegis.html** is a smaller standalone edition that opens directly in Chrome or Edge without a server. It includes the rules, QR and basic media checks, profiles and guide. The standalone file does not contain OCR or the four neural models.
 
@@ -8,7 +8,16 @@ Keep the working folder outside cloud-synced directories. On Windows, double-cli
 
 For browser data, open **History** in the same browser profile and at the same address you normally use. Export history as an unencrypted JSON file and export private trust profiles separately as an encrypted `.aegis` file. Keep the passphrase separately. **Import history** previews new summaries before merging them and preserves existing entries with the same timestamp. Import only your own exports. Encrypted profiles can be imported into an empty vault. Browser storage is separate between the full app and standalone file.
 
-## New in 0.7
+## What changed in 0.8
+
+- In **Message**, paste text with a link, expand **Compare links with a website** and choose a reference or enter a known domain. Try `Your statement is at https://billing.example/receipt` with `shop.example`. The result highlights the difference. The comparison also covers email senders, reply addresses and embedded link destinations. Only warning categories enter saved summaries.
+- Aegis distinguishes more safety reminders from requests for private codes. It still misses some wording. The [synthetic evaluation](EVALUATION.md) records one missed risky link in 118 development examples.
+- In the full PC app, **Link → Inspect a certificate** compares an existing public certificate with the entered hostname on the local server. Use a file you already have. The separate check does not contact the website, check revocation or establish trust in the issuer.
+- **Guard → Connection and redirect checks** in the extension is optional. It requests access to HTTP and HTTPS sites and displays available redirect counts and browser certificate information. Browser support varies.
+- **Account and family → Set up authenticator** adds two-step sign-in. Keep your account key and one-time recovery key separately. Recovery requires both and turns off two-step sign-in.
+- Check the words before relying on a machine transcript. On 12 human recordings, [word error rate](TRANSCRIPTION.md) rose from 19.8% to 31.4% after reducing audio quality. These figures do not measure voice authenticity.
+
+## Getting started
 
 - The dashboard follows the Midnight Intelligence design in the blueprint. Choose **Message**, **Email**, **Link**, **Image**, **Voice**, **Video** or **Identity** directly. Open **Checks ready** to see coverage and offline availability. Open **On-device analysis** for the privacy notice.
 - Check a claimed organization with the optional reference directory. It compares registered domains locally. Email checks also flag conflicting sender fields and reported failures in pasted Authentication-Results. Pasted headers cannot establish identity. See [reference sources](BLUEPRINT.md).
@@ -27,7 +36,7 @@ For browser data, open **History** in the same browser profile and at the same a
 
 ## Accounts and family
 
-- Open **Account and family** from the header of the full app. Choose **New account**, put the 64-character key in your password manager and confirm. Anyone with this key can access the account. There is no reset. Continue without an account for all checks.
+- Open **Account and family** from the header of the full app. Choose **New account**, put the 64-character key in your password manager and confirm. Until two-step sign-in is enabled, this key alone grants account access. A lost account key cannot be reset. Continue without an account for all checks.
 - Select **Review sync** to compare saved summary counts. Confirm to merge encrypted server history with this browser. On this installation you can use another browser on the same PC at the same address. Remote access is off. Deleting in one place leaves the other copies intact. Clear the server copy and every local copy to prevent a later merge from restoring a deleted summary.
 - **Family circle** supports eight accounts on one server. Invite one person at a time with a single-use code valid for 15 minutes. Refresh to see reminders. Members can withdraw reminders and leave. Organizers can remove members or close the group. Share only invitation codes. Keep account keys private.
 - **Report a scam pattern** lets you choose a channel and a category for operator review. Reports are voluntary, linked to your account and replaceable. You can withdraw yours. The server hides expired reports after 30 days. The operator can read the database. No one is publicly named or scored.
@@ -71,7 +80,7 @@ Guard checks new top-level addresses after navigation. It does not stop a page f
 
 ## Development and maintenance
 
-Node.js 24 and Chrome are used for the web build. On a fresh checkout, run `npm ci`, `npm run models` and `npm run build`. Both build and tests use installed Chrome. The full local folder already includes downloaded model files and generated releases. Use Node 24 for the updater.
+Node.js 24 and Chrome are used for the web build. On a fresh checkout, run `npm ci`, `npm run models` and `npm run build`. For just the web app, run `npm run build:web` after installation. This checks the pinned model files, downloads missing or mismatched ones, and prepares the browser runtime. Both build and tests use installed Chrome. The full local folder already includes downloaded model files and generated releases. Use Node 24 for the updater.
 
 | Command | Purpose |
 | --- | --- |
@@ -80,6 +89,8 @@ Node.js 24 and Chrome are used for the web build. On a fresh checkout, run `npm 
 | `npm run test:accounts` | Verify SQLite operations, API restrictions, simulated billing, encrypted sync, circles, reports and account deletion in isolated browsers |
 | `npm run review:patterns` | Show only category and channel totals with at least five active reports on this server |
 | `npm run package:server` | Package and smoke-test the server after a successful web build using Python 3.11+ |
+| `npm run test:certificate` | Verify local certificate checks, file clearing and request contents against the running server |
+| `npm run evaluate:words` | Rebuild the word error report using the running server and the speech evaluation cache |
 | `npm run test:blueprint` | Verify dashboard, regional recovery, identity, privacy and snapshot rollback in a clean test browser |
 | `npm run test:usability` | Test business email, practice consent and [automated accessibility](ACCESSIBILITY.md) in Chrome |
 | `npm run test:contrast` | Sample the rendered backgrounds of text flagged for manual contrast review across five screens in both themes |

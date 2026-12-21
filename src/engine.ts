@@ -1,6 +1,6 @@
-import { parse, getDomain } from 'tldts'
+import { parse } from 'tldts'
 import { signals, type Kind, type Signal, type Report } from './signals.ts'
-import { listed, feedStatus } from './reputation.ts'
+import { listed, feedStatus, waitForLists } from './reputation.ts'
 import { inspectHeaders } from './identity.ts'
 
 export const limit = 10000
@@ -53,11 +53,17 @@ function website(raw: string) {
   }
 }
 type Site = NonNullable<ReturnType<typeof website>>
+export function certificateHost(input: string) {
+  const site = website(input.trim())
+  if (!site || site.url.username || site.url.password) return ''
+  return site.host.replace(/^\[|\]$/g, '')
+}
 export type Destination = {
   domain: string
   source: 'Address' | 'Embedded' | 'Sender'
   listed: boolean | null
   warnings: Signal[]
+  reference?: string
 }
 
 // Decode only text already in the submitted URL. Never contact a destination.
@@ -196,9 +202,10 @@ function checkLanguage(body: string, add: (id: Signal) => void) {
     )
   )
     add('macros')
+  // Remove only the negated verb. A safety disclaimer can precede a real request.
   const requests = text.replace(
-    /\b(?:do not|don't|never|won't|will not)\s+(?:ask (?:you )?(?:to |for )?)?(?:share|send|give|tell|reveal|provide|disclose|request|ask)\b[^.!?]{0,65}/g,
-    '',
+    /\b(?:do not|don't|never|won't|will not) (?:ask (?:you )?(?:to |for )?)?(?:share|send|give|tell|reveal|provide|disclose|request|ask|install|download|open|use|grant|pay|transfer)\b/g,
+    '.',
   )
   if (
     /\b(?:tasks?|commissions?|earnings|withdraw(?:al)?|optimisation|optimization|part[ -]?time job)\b/.test(
@@ -235,26 +242,32 @@ function checkLanguage(body: string, add: (id: Signal) => void) {
     /\b(?:send|share|enter|confirm|verify|provide|tell|give|reply|need|type|forward|submit|what's|what is|read|text|give me|asking for)\b[^.!?]{0,56}\b(?:otp|o[ .-]t[ .-]p|pass[ -]?word|passcode|(?:upi )?pin|cvv|card (?:number|details)|bank details|recovery phrase|seed phrase|verification code|one[ -]?time (?:code|passcode)|security code|login code|code (?:i|you|we))\b/.test(
       requests,
     ) ||
-    /\b(?:otp|password|pin|verification code)\b.{0,18}\b(?:required|needed|please|to me)\b/.test(
+    /\b(?:send|forward|read|share|tell|give|reply|text|enter|provide)\b[^.!?]{0,44}\b(?:[4-8]|four|five|six|seven|eight)[ -]digit (?:code|passcode|pin)\b/.test(
+      requests,
+    ) ||
+    /\b(?:otp|password|pin|verification code)\b[^.!?]{0,18}\b(?:required|needed|please|to me)\b/.test(
       requests,
     )
   )
     add('credentials')
   if (
     /\b(?:install|download|open|use)\b.{0,42}\b(?:anydesk|teamviewer|remote desktop|rustdesk|quicksupport)\b|\b(?:share your screen|grant remote access)\b/.test(
-      text,
+      requests,
     )
   )
     add('access')
   if (
     /\b(?:keep (?:this|it|our \w+) (?:a )?(?:secret|private|confidential|between us)|between (?:you and me|us)|(?:don't|do not|never) (?:tell|inform|contact|call|mention|discuss|talk to|speak to)|tell no one|strictly confidential)\b/.test(
-      text,
+      text.replace(
+        /\b(?:don't|do not|never) tell (?:anyone|anybody|others|a caller) (?:your |the )?(?:otp|password|pin|verification code)\b/g,
+        '',
+      ),
     )
   )
     add('secrecy')
   if (
     /\b(?:send|transfer|wire|lend|pay|deposit|buy|purchase|need|paying|make|requesting|remit)\b.{0,40}(?:[$₹€£]|\b(?:\d+|rs\.?|inr|rupees|cash|funds|money|amount|payment|fee|tax|deposit|bitcoin|crypto|gift cards?|usdt|via upi|to (?:my|this) account)\b)|\b(?:processing|delivery|customs|registration|activation|release|advance|refundable|small|shipping) fee\b/.test(
-      requests,
+      requests.replace(/\b[4-8][ -]digit (?:code|passcode|pin)\b/g, 'code'),
     )
   )
     add('payment')
@@ -326,8 +339,8 @@ export async function analyze(
       const headers = inspectHeaders(body)
       if (headers.duplicate) add('multipleSenders')
       if (headers.failures.length) add('authentication')
-      const from = senderHeader(body, 'from'),
-        reply = senderHeader(body, 'reply-to')
+      const from = senderHeader(headers.block, 'from'),
+        reply = senderHeader(headers.block, 'reply-to')
       if (from) senders.push(from)
       if (reply) senders.push(reply)
       if (from && reply && from.info.domain !== reply.info.domain) add('headers')
@@ -349,34 +362,33 @@ export async function analyze(
     }
     if (sites.length && found.size) add('link')
   }
-  if (context.expected || context.sender) {
-    const sender =
-      context.sender?.trim() ||
-      (kind === 'Email'
-        ? senderHeader(body, 'from')?.host
-        : kind === 'Link'
-          ? sites[0]?.host
-          : undefined)
-    const observed = sender && /^[^@\s/:]+@[^@\s/:]+$/.test(sender) ? sender.split('@')[1] : sender
-    if (sender && (sender.match(/@/g)?.length ?? 0) > 1) throw Error('Provide one sender address.')
-    const expected = context.expected?.trim()
-    const expectedSite = expected && website(expected)
-    const observedSite = observed && website(observed)
-    if (
-      !expectedSite ||
-      !observedSite ||
-      !observedSite.info.domain ||
-      !expectedSite.info.domain ||
-      [expectedSite, observedSite].some((s) => s.url.username || s.url.password)
-    )
-      throw Error('Provide both the sender address or site and an independently known domain.')
-    if (
-      observedSite.info.domain !== expectedSite.info.domain ||
-      senders.some((s) => s.info.domain !== expectedSite.info.domain)
-    )
-      add('mismatch')
-    if (!senders.some((s) => s.host === observedSite.host) && kind !== 'Link') senders.push(observedSite)
+  let reference: string | undefined
+  const sender = context.sender?.trim()
+  if (context.expected?.trim() || sender) {
+    const expectedSite = website(context.expected?.trim() ?? '')
+    if (!expectedSite?.info.domain || expectedSite.url.username || expectedSite.url.password)
+      throw Error('Provide an independently known website domain, such as example.org.')
+    reference = expectedSite.info.domain
+    if (sender) {
+      const address = sender.match(/^[^@\s/:]+@([^@\s/:]+)$/)?.[1] ?? sender
+      const observed = website(address)
+      if (
+        !observed?.info.domain ||
+        observed.url.username ||
+        observed.url.password ||
+        address.includes('@')
+      )
+        throw Error('Provide one sender address or website.')
+      if (!senders.some((s) => s.host === observed.host)) senders.push(observed)
+    }
+    if (!senders.length && !sites.length)
+      throw Error(
+        kind === 'Message'
+          ? 'Include a link to compare or clear the reference domain.'
+          : 'Include a sender or link to compare, or clear the reference domain.',
+      )
   }
+  if (sites.length || senders.length) await waitForLists()
   let feed = feedStatus()
   const targets: { site: Site; source: Destination['source'] }[] = sites.map((site) => ({
     site,
@@ -398,11 +410,24 @@ export async function analyze(
   for (const site of senders) targets.push({ site, source: 'Sender' })
   const review: Destination[] = targets.map(({ site, source }) => {
     const warnings = new Set<Signal>()
+    if (reference && reference !== site.info.domain) {
+      const reason =
+        source === 'Sender' || (kind === 'Link' && source === 'Address')
+          ? 'mismatch'
+          : 'destinationMismatch'
+      add(reason)
+    }
     checkSite(site, (s) => {
       warnings.add(s)
       add(s)
     })
-    return { domain: site.info.domain || site.host, source, warnings: [...warnings], listed: null }
+    return {
+      domain: site.info.domain || site.host,
+      source,
+      warnings: [...warnings],
+      listed: null,
+      reference,
+    }
   })
   if (feed === 'available') {
     const results = new Map<string, boolean | null>()

@@ -18,7 +18,10 @@ try {
     }
 
     for (const view of ['Check', 'Guard', 'History', 'Safety guide', 'Account and family']) {
+      if (view !== 'Account and family') await p.getByRole('button', { name:'Open navigation' }).click()
       await p.getByRole('button', { name: view, exact: true }).first().click()
+      await p.locator('dialog[open]').waitFor({state:'hidden'})
+      await p.evaluate(() => document.fonts.ready)
       const r = await new AxeBuilder({ page: p })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
         .analyze()

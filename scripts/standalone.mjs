@@ -1,6 +1,7 @@
 // Produce a double-clickable offline copy from the same Vite production build.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
+import { build } from 'esbuild'
 
 const read = (asset) => readFileSync('dist' + asset, 'utf8')
 const data = (asset, mime) =>
@@ -36,7 +37,14 @@ let html = read('/index.html')
 const scriptTag = html.match(/<script [^>]*src="(\/assets\/[^"]+\.js)"><\/script>/)
 const styleTag = html.match(/<link rel="stylesheet" [^>]*href="(\/assets\/[^"]+\.css)"[^>]*>/)
 if (!scriptTag || !styleTag) throw Error('Unexpected Vite output')
-const js = read(scriptTag[1])
+// The file edition and iOS cannot fetch relative chunks. Keep all local rules,
+// media code and the original warning snapshot inside one CSP-hashed module.
+const bundle = await build({
+  entryPoints: ['src/main.tsx'], bundle: true, minify: true, write: false,
+  format: 'esm', target: 'es2022', loader: { '.css': 'empty' },
+  define: { 'import.meta.env.DEV': 'false' },
+})
+const js = bundle.outputFiles[0].text
   .replaceAll('/aegis.svg', icon)
   .replace(/<\/script/gi, '<\\/script')
 const css = read(styleTag[1]).replace(
@@ -46,6 +54,7 @@ const css = read(styleTag[1]).replace(
 const hash = createHash('sha256').update(js).digest('base64')
 html = html
   .replace(/<link rel="manifest"[^>]+>/, '')
+  .replace(/<link rel="modulepreload"[^>]*>/g, '')
   .replace(
     "default-src 'self'; script-src 'self'",
     "default-src 'none'; font-src data:; script-src 'sha256-" + hash + "'",

@@ -39,6 +39,17 @@ try {
     assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth), view)
   }
   await check('Check')
+  await page.locator('textarea').fill('Your receipt is at https://billing.example/receipt')
+  await page.locator('.message-reference summary').press('Enter')
+  await page.getByLabel('Known official domain').fill('vendor.example')
+  await check('Message domain comparison')
+  await click('Run check')
+  await page.getByText('Different domain', { exact: true }).waitFor()
+  await check('Comparison result')
+  await click('New check')
+  await click('Link')
+  await page.locator('.certificate summary').press('Enter')
+  await check('Certificate picker')
   await click('Email')
   await page.getByRole('textbox', { name: 'Known official domain' }).fill('vendor.example')
   await page

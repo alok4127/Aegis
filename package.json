@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "node scripts/runtime.mjs && vite",
+    "build:web": "tsc --noEmit && node scripts/models.mjs && node scripts/runtime.mjs && vite build && node scripts/standalone.mjs && node scripts/package.mjs --web-only",
     "build": "tsc --noEmit && node scripts/runtime.mjs && vite build && node scripts/standalone.mjs && node scripts/package.mjs",
     "models": "node scripts/models.mjs",
     "android": "node scripts/android.mjs",

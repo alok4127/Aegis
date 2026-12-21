@@ -1,4 +1,4 @@
-# Aegis 0.7 local release
+# Aegis 0.8 local release
 
 ## MVP requirements
 
@@ -13,7 +13,7 @@ Acceptance checks cover input deletion, privacy of storage and network requests,
 1. Extract the server ZIP to a new private folder. From that folder run `node scripts/serve.mjs` with Node 24 or double-click **Start Aegis.cmd** on Windows. Open http://127.0.0.1:4175/ in the same browser profile each time. The server binds to loopback. Use a single running instance.
 2. Saved local history and encrypted trust profiles belong to the browser. Export both in History before changing browsers or addresses. Keep encrypted profile passphrases and account keys separately. The project archive omits all three kinds of user data.
 3. When the account service is used, its default database is `%USERPROFILE%\AppData\Local\Aegis\accounts.sqlite`. A custom `AEGIS_DATABASE` must point to a file in an existing private directory outside the application. Protect access to this directory. The database contains sensitive metadata in clear text.
-4. To back up accounts, use Python 3.11+ and run `python scripts/account-snapshot.py PATH_TO_NEW_PRIVATE_COPY`. Use a protected, encrypted destination outside any shared folder. The command verifies SQLite integrity and refuses to overwrite an existing file. It does not encrypt the database. Keep retention short. The account key is still required to read synced history.
+4. To back up accounts, use Python 3.11+ and run `python scripts/account-snapshot.py PATH_TO_NEW_PRIVATE_COPY`. Use a protected, encrypted destination outside any shared folder. The command verifies SQLite integrity and refuses to overwrite an existing file. It does not encrypt the database. Keep retention short. The account key is still required to read synced history. With two-step sign-in, also retain access to the authenticator or its separate one-time recovery key.
 5. To recover, stop the server, keep the original database and run `python scripts/account-snapshot.py --source PATH_TO_PRIVATE_COPY NEW_DATABASE_PATH`. Set `AEGIS_DATABASE` to that fresh absolute path before restarting. Restoring can revive deleted records. Reconcile deletions and provider state privately before reopening access. Verify a test account and the expected summaries. Roll back by restoring the previous setting.
 6. Optional reports can be reviewed with `node scripts/review-patterns.mjs` from the same environment. Groups with fewer than five accounts are omitted. Use these suggestions to plan manual research only. The counts cannot authenticate an incident or a person.
 

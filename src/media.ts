@@ -1,9 +1,6 @@
 import { consistency } from './stability.ts'
 import { mono, audioQuality } from './audio.ts'
 import { frameDifference, describeTimeline } from './timeline.ts'
-import jsQR from 'jsqr'
-import exifr from 'exifr'
-import { createWorker } from 'tesseract.js'
 import type { Kind } from './signals.ts'
 
 async function provenance(file: File, signal: AbortSignal) {
@@ -90,11 +87,13 @@ export function predict(
       if(samples && Array.isArray(e.data.scores)&&e.data.scores.length===inputs.length)samples.push(...e.data.scores)
       finish(e.data.score)
     }
-    worker.onerror = abort
+    worker.onerror = (event)=>{event.preventDefault();abort()}
     worker.postMessage({ type, inputs })
   })
 }
 async function ocr(canvas: HTMLCanvasElement, signal: AbortSignal) {
+  const {createWorker}=await import('tesseract.js')
+  signal.throwIfAborted()
   const worker = await createWorker('eng', 1, {
     workerPath: '/runtime/worker.min.js',
     corePath: '/runtime/tesseract-core-lstm.wasm.js',
@@ -213,7 +212,7 @@ export async function transcribe(
       reject(Error('Speech recognition unavailable. Check your offline files or type the words below.'))
     }
     signal.addEventListener('abort', stop)
-    worker.onerror = stop
+    worker.onerror = (event)=>{event.preventDefault();stop()}
     worker.onmessage = ({ data }) => {
       if (typeof data.progress === 'number') {
         clearTimeout(timeout)
@@ -300,6 +299,8 @@ export async function inspectMedia(
     if (!w || !h || w * h > 32000000) throw Error('Use an image or video frame under 32 megapixels.')
     const canvas = pixels(source, w, h, false)
     const rgba = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height)
+    const {default:jsQR}=await import('jsqr')
+    signal.throwIfAborted()
     const code = jsQR(rgba.data, rgba.width, rgba.height)
     if (code?.data) {
       texts.push(code.data)
@@ -343,6 +344,8 @@ export async function inspectMedia(
     const bitmap = await createImageBitmap(file)
     try {
       notes.push(bitmap.width + ' × ' + bitmap.height + ' pixels · QR scan')
+      const {default:exifr}=await import('exifr')
+      signal.throwIfAborted()
       const meta = await exifr
         .parse(file, { pick: ['Software', 'Make', 'Model', 'DateTimeOriginal'], gps: false })
         .catch(() => null)
@@ -398,7 +401,7 @@ export async function inspectMedia(
         notes.push(describeTimeline(timeline))
         notes.push(
           'Three frames sampled for QR codes' +
-            (deep ? ' and generated imagery. Text recognition used the middle frame.' : '.'),
+            (deep ? ' and generated imagery. Text recognition was requested for the middle frame.' : '.'),
         )
       } else if (player.videoWidth) throw Error('This file contains video. Choose a voice recording.')
       if (kind === 'Voice' || deep) {
@@ -412,6 +415,8 @@ export async function inspectMedia(
                 ' seconds. Trimming or encoding can explain the difference. Compare with the original.',
             )
           }
+          signal.throwIfAborted()
+          if (data.duration>300) throw Error('Audio exceeds the five-minute limit.')
           const samples = mono(data)
           let tones = 0
           const windows: Float32Array[] = []

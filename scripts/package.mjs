@@ -5,17 +5,20 @@ import {
   copyFileSync as copy,
   mkdirSync as mkdir,
   readdirSync,
+  existsSync,
 } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { zipSync } from 'fflate'
 import { chromium } from 'playwright-core'
 const out = 'release/Guard/'
-mkdir(out, { recursive: true })
+const webOnly = process.argv.includes('--web-only')
+if (!webOnly) mkdir(out, { recursive: true })
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'chrome' })
 try {
   const p = await browser.newPage()
   const svg = read('public/aegis.svg').toString('base64')
   for (const size of [128, 192, 512]) {
+    if (webOnly && size === 128) continue
     const image = await p.evaluate(
       async ({ svg, size }) => {
         const img = new Image()
@@ -25,7 +28,7 @@ try {
         c.width = size
         c.height = size
         const ctx = c.getContext('2d')
-        ctx.fillStyle = '#0d1525'
+        ctx.fillStyle = '#fcfcfc'
         ctx.fillRect(0, 0, size, size)
         ctx.drawImage(img, size * 0.14, size * 0.1, size * 0.72, size * 0.8)
         return c.toDataURL().split(',')[1]
@@ -37,6 +40,9 @@ try {
 } finally {
   await browser.close()
 }
+if (webOnly) {
+  if (existsSync('release/Aegis-Guard.zip')) copy('release/Aegis-Guard.zip', 'dist/Aegis-Guard.zip')
+} else {
 await build({
   entryPoints: ['extension/background.ts', 'extension/popup.ts'],
   bundle: true,
@@ -65,13 +71,14 @@ write(
   'release/Aegis-iOS-source.zip',
   zipSync({ ...ios, 'Aegis.html': read('Aegis.html'), 'README.md': read('mobile/ios/README.md') }),
 )
+}
 const assets = [
   '/',
   '/aegis.svg',
   '/manifest.webmanifest',
   '/icon192.png',
   '/icon512.png',
-  ...readdirSync('dist/assets').map((n) => '/assets/' + n),
+  ...readdirSync('dist/assets').filter(n=>!n.endsWith('.bin')).map((n) => '/assets/' + n),
 ]
 const pack = {}
 for (const path of [

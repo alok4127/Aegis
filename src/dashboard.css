@@ -1,134 +1,3 @@
-:root:not([data-theme='Light']) {
-  --bg: #101827;
-  --head: #101827;
-  --panel: #192b43;
-  --edge: #334d6d;
-  --line: #304660;
-  --well: #101e32;
-  --muted: #b0c0d8;
-  --soft: #9db0ca;
-  --blue: #83b5ff;
-  --text: #e8edf5;
-  --hover: #203957;
-}
-.hero {
-  height: 230px;
-}
-.intro h1 {
-  font-size: clamp(39px, 4.2vw, 54px);
-  line-height: 1.04;
-  letter-spacing: -0.05em;
-}
-.intro h1 span {
-  color: var(--blue);
-}
-.intro p {
-  margin-top: 13px;
-}
-.coverage-bar,
-.coverage-bar button,
-.check-heading,
-.check-heading .how,
-.evidence summary,
-.evidence > div {
-  display: flex;
-  align-items: center;
-}
-.coverage-bar {
-  margin: -6px 0 18px;
-  position: relative;
-  gap: 22px;
-}
-.coverage-bar button {
-  gap: 8px;
-  color: var(--muted);
-  font-weight: 540;
-  font-size: 13px;
-  min-height: 34px;
-}
-.coverage-bar button:first-child,
-.coverage-bar button:first-child svg {
-  color: var(--mint);
-}
-.coverage-bar button svg {
-  color: var(--blue);
-}
-.coverage-bar button.stale,
-.coverage-bar button.stale svg {
-  color: var(--amber);
-}
-.coverage-bar button:hover {
-  color: var(--text);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.coverage-bar button + button {
-  border-left: 1px solid var(--edge);
-  border-radius: 0;
-  padding-left: 22px;
-}
-.check-heading {
-  justify-content: space-between;
-  gap: 12px;
-  margin: 23px 0 19px;
-}
-.check-heading h2 {
-  font-size: 21px;
-  letter-spacing: -0.035em;
-  font-weight: 640;
-}
-.check-heading .how {
-  min-height: 28px;
-}
-.checker .tabs {
-  border: 0;
-  height: auto;
-  margin-bottom: 16px;
-}
-.checker .tabs > div {
-  width: 100%;
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 5px;
-  align-items: stretch;
-  height: auto;
-  padding: 5px;
-  background: var(--well);
-  border-radius: 13px;
-}
-.checker .tabs > div button {
-  border-radius: 9px;
-  min-width: 0;
-  height: 43px;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 0 5px;
-  font-size: 14px;
-  font-weight: 520;
-}
-.checker .tabs > div button svg {
-  width: 18px;
-  height: 18px;
-  display: block;
-  flex: none;
-}
-.checker .tabs > div button[aria-pressed='true'] {
-  background: var(--hover);
-  color: var(--blue);
-  box-shadow: inset 0 0 0 1px #508fea76;
-}
-.checker .tabs > div button[aria-pressed='true']:after {
-  display: none;
-}
-.checker .tabs > div button:hover {
-  background: var(--hover);
-}
-.checker .editor:not(.compact) textarea {
-  height: 112px;
-}
 .evidence {
   border-block: 1px solid var(--line);
   margin-top: 18px;
@@ -137,7 +6,7 @@
 .evidence summary {
   gap: 8px;
   cursor: pointer;
-  color: var(--blue);
+  color: var(--accent);
   padding: 15px 0;
 }
 .evidence summary:after {
@@ -155,138 +24,10 @@
 }
 .evidence svg {
   flex: none;
-  color: var(--blue);
+  color: var(--accent);
 }
 .evidence p {
   margin: 4px 0;
-}
-.coverage-bar button:focus-visible,
-.evidence summary:focus-visible {
-  outline-offset: 2px;
-}
-@media (max-width: 960px) {
-  .checker .tabs > div button {
-    flex-direction: column;
-    font-size: 12px;
-    gap: 5px;
-    height: 58px;
-  }
-  .intro p {
-    font-size: 15px;
-  }
-}
-@media (max-width: 740px) {
-  .hero {
-    height: 192px;
-  }
-  .hero .intro {
-    max-width: 72%;
-  }
-  .hero .intro h1 {
-    font-size: clamp(27px, 5.9vw, 38px);
-  }
-  .hero .art {
-    right: -130px;
-    width: 425px;
-  }
-  .hero .intro p {
-    font-size: 14px;
-    line-height: 1.45;
-    margin-top: 10px;
-  }
-  .coverage-bar {
-    gap: 12px;
-    justify-content: space-between;
-    margin: 0 0 15px;
-  }
-  .coverage-bar button {
-    font-size: 12px;
-    gap: 5px;
-    line-height: 1.4;
-  }
-  .coverage-bar button + button {
-    padding-left: 10px;
-  }
-  .coverage-bar button:first-child svg:last-child {
-    display: none;
-  }
-  .check-heading {
-    margin: 16px 0 14px;
-  }
-  .check-heading h2 {
-    font-size: 18px;
-  }
-  .check-heading .how span {
-    display: none;
-  }
-  .checker .tabs > div {
-    gap: 4px;
-  }
-}
-@media (max-width: 590px) {
-  .hero {
-    height: 166px;
-  }
-  .hero .art {
-    width: 344px;
-    right: -120px;
-  }
-  .hero .intro p {
-    font-size: 13px;
-  }
-  .coverage-bar {
-    gap: 0;
-  }
-  .coverage-bar button {
-    flex: 1;
-    flex-direction: column;
-    justify-content: center;
-    gap: 5px;
-    font-size: 11px;
-    min-height: 48px;
-  }
-  .coverage-bar button + button {
-    padding-left: 0;
-  }
-  .coverage-bar button svg {
-    width: 17px;
-    height: 17px;
-  }
-  .checker .tabs > div {
-    grid-template-columns: repeat(12, 1fr);
-  }
-  .checker .tabs > div button {
-    grid-column: span 3;
-    height: 49px;
-    font-size: 12px;
-  }
-  .checker .tabs > div button:nth-child(n + 5) {
-    grid-column: span 4;
-  }
-  .checker .editor:not(.compact) textarea {
-    height: 94px;
-  }
-  .checker .actions {
-    gap: 10px;
-  }
-}
-@media (max-width: 385px) {
-  .hero .intro h1 {
-    font-size: 24px;
-  }
-  .hero .art {
-    right: -103px;
-    width: 290px;
-  }
-  .check-heading h2 {
-    font-size: 16px;
-  }
-  .coverage-bar button {
-    font-size: 10.5px;
-  }
-  .checker .tabs > div button {
-    font-size: 11px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -308,7 +49,7 @@
 }
 .directory summary {
   cursor: pointer;
-  color: var(--blue);
+  color: var(--accent);
   display: flex;
   gap: 9px;
   align-items: center;
@@ -317,6 +58,7 @@
 .directory summary small {
   color: var(--muted);
   font-weight: 400;
+  white-space: nowrap;
 }
 .directory summary:after {
   content: '+';
@@ -332,6 +74,35 @@
 }
 .directory label {
   margin-top: 12px;
+}
+.directory.certificate,
+.directory.message-reference {
+  margin: 14px 0 0;
+  overflow-wrap: anywhere;
+}
+.directory.certificate .resultActions {
+  margin-top: 12px;
+}
+.directory.certificate input::file-selector-button {
+  background: var(--hover);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 8px;
+  cursor: pointer;
+}
+.domain-review .reference {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.domain-review .reference bdi {
+  font-weight: 650;
+  color: var(--text);
+}
+.domain-row small {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
 }
 .directory select,
 .region select,
@@ -361,7 +132,7 @@
   width: 18px;
   height: 18px;
   margin: 0;
-  accent-color: var(--blue);
+  accent-color: var(--accent);
 }
 .updates .resultActions {
   margin-top: 14px;
@@ -385,80 +156,365 @@
   min-height: 34px;
 }
 
-/* Frame the scanner and distinguish the selected input from hover. */
-:root:not([data-theme='Light']) {
-  --bg: #091426;
-  --head: #0c192c;
-  --panel: #142842;
-  --well: #0a192e;
-  --edge: #355676;
-  --blue: #94c6ff;
-  --mint: #65e7c9;
-  --shadow: 0 16px 38px #01091638;
+
+/* The checker is one workspace, with the input method as its navigation. */
+h1 {font:normal clamp(40px,4.4vw,60px)/1.1 var(--display);letter-spacing:-.047em}
+h1 span {color:var(--accent)}
+.brand {font-size:27px;font-weight:690;gap:8px;letter-spacing:-1.3px}
+:root[data-theme='Dark'] .brand img{filter:invert(1) brightness(1.12)}
+.top {max-width:1200px;height:76px}
+nav {gap:30px}
+nav button{font-size:14px}
+nav button[aria-current]::after {height:2.5px}
+.tools {gap:9px}
+.emergency {margin-left:9px;border-radius:30px;padding:9px 16px;background:transparent}
+.tools .icon-btn{width:40px;height:40px}
+.hero {position:relative;display:flex;align-items:center;height:184px}
+.intro {z-index:1}
+.intro p{margin-top:12px;letter-spacing:-.25px;font-size:17px}
+
+.checker {padding:0 30px 25px;--gutter:30px;border:1px solid var(--line);box-shadow:0 8px 30px #1111110a,0 2px 4px #11111108}
+.checker .tabs {height:auto;margin:0 calc(-1 * var(--gutter));border-bottom:1px solid var(--line)}
+.checker .tabs > div {width:100%;display:grid;grid-template-columns:repeat(7,1fr);gap:0;padding:0 14px}
+.checker .tabs button {gap:9px;padding:0 4px;height:68px;font-size:15px;letter-spacing:-.015em}
+.checker .tabs button[aria-pressed=true]::after {content:'';position:absolute;bottom:-1px;left:9%;right:9%;height:3px;background:currentColor;border-radius:5px 5px 0 0}
+.checker .tabs button:hover {color:var(--accent)}
+.check-heading,.coverage-bar,.coverage-bar button,.evidence summary,.evidence>div,.resources>div {display:flex;align-items:center}
+.check-heading,.coverage-bar,.resources>div{justify-content:space-between;gap:12px}
+.check-heading {margin:19px 0 10px}
+.check-heading h2 {font-size:16px;letter-spacing:-.015em}
+.how,.private,footer button {min-height:32px}
+.how {color:var(--accent);font-weight:550}
+.checker .editor:not(.compact) textarea{height:108px}
+.editor .paste{min-height:36px;font-weight:560;color:var(--accent);border-color:var(--edge)}
+.editor:has([aria-invalid=true]){border-color:var(--danger)}
+#limit.error{margin:0}
+.checker .actions {border-top:1px solid var(--line);padding-top:18px;margin-top:17px}
+.private {font-size:13px;letter-spacing:-.01em}
+.deep{margin-top:12px;min-height:30px;font-weight:510;align-items:center;width:fit-content}
+.deep small{font-size:13px}
+.deep input[type=checkbox]{width:32px;height:19px;appearance:none;border-radius:20px;border:1px solid var(--field);background:var(--well);display:grid;align-items:center;padding:2px;cursor:pointer}
+.deep input:before{content:'';height:13px;width:13px;border-radius:50%;background:var(--muted)}
+.deep input:checked{background:var(--action);border-color:var(--action)}
+.deep input:checked:before{background:var(--on-action);transform:translateX(13px)}
+.checker .primary{justify-content:center;gap:14px}
+.actions .primary svg{stroke-width:2}
+.upload:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+.upload.dragging,.upload:hover {background:var(--hover);border-color:var(--accent)}
+.upload>*:not(input){pointer-events:none;max-width:100%}
+.progress{border-inline-start:3px solid var(--accent);padding-left:12px;flex-wrap:wrap}
+.progress,.check-heading h2{font-weight:600}
+.examples{margin-top:30px}
+.examples h2 {font-size:18px;margin-bottom:13px;letter-spacing:-.025em}
+.examples button {border-radius:12px;padding:15px 17px;justify-content:flex-start;box-shadow:0 1px 3px #11111104}
+.examples .tile {border-radius:50%;flex:none}
+.t0 {color:var(--accent);background:var(--sage)}
+.coverage-bar{margin:22px 0 0;flex-wrap:wrap;gap:6px 22px}
+.coverage-bar button{gap:8px;color:var(--muted);font-size:13px;min-height:36px;font-weight:460;text-align:left}
+.coverage-bar button:hover {color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+main{padding-bottom:32px}
+footer {padding:14px 0 20px;gap:22px}
+.subpage {max-width:830px;padding-top:40px}
+.subpage h1 {font-size:42px}
+.subpage >p {max-width:70ch}
+.subpage .panel {border-color:var(--line);border-radius:14px}
+.subpage .results,.dialog-body,.prose {font-size:15px}
+.guard-summary,.practice {background:var(--panel)}
+.guard-stats{border-radius:0;background:none;padding-top:14px;border-top:1px solid var(--line)}
+.guard-stats > div {padding-block:6px}
+.guard-icon {background:var(--sage);border-radius:50%}
+.account .intro-account,.practice{background:var(--hover);box-shadow:none}
+.account .intro-account .guard-icon{background:var(--panel)}
+.account .resultActions {gap:12px}
+.account h3:first-child,.unavailable h3 {margin-top:0}
+.account .circle-note,.account .memberlist{border-radius:6px}
+.resources {border-top:1px solid var(--line);margin-top:16px;padding-top:14px;font-size:14px}
+.resources div{padding:9px 0;border-bottom:1px solid var(--line)}
+.resources strong{font-size:13px;text-align:right}
+.resources summary{color:var(--accent);font-weight:550}
+.resources p{margin:10px 0}
+summary {cursor:pointer;min-height:28px}
+summary:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+select,input:not([type=checkbox]):not([type=file]){border-color:var(--field)}
+select:focus-visible{outline-offset:2px}
+.directory:not(.updates){padding:10px 0;background:none;border:0;border-block:1px solid var(--line);border-radius:0}
+.directory:not(.updates) label{margin-bottom:8px}
+.directory:not(.updates) p{max-width:74ch}
+.region{margin-top:15px;border:none;background:var(--hover)}
+.region select{background:var(--panel)}
+.task {line-height:1.55;padding:5px 0}
+.task:has(:checked) {text-decoration:line-through}
+.dialog-body>.spread:first-child {border-bottom:1px solid var(--line);padding-bottom:13px}
+.dialog-body h2{font-size:23px}
+.verdict {border:none;background:none;padding:0 0 18px;border-radius:0;align-items:flex-start;border-bottom:1px solid var(--line)}
+.verdict h2 {font-size:28px;line-height:1.22}
+.priority {background:var(--hover);border-radius:0;border-left:3px solid var(--accent);margin-top:18px;padding:16px 18px}
+.priority p{color:var(--text);line-height:1.55}
+.priority .how{margin-top:6px}
+.reasons>div {padding:14px 0}
+.reasons svg {color:var(--muted)}
+.evidence summary {list-style:none}
+.evidence>div {align-items:flex-start}
+.unavailable {margin:20px 0;padding:12px 18px;border-left:3px solid var(--warning);background:color-mix(in srgb,var(--warning) 7%,transparent)}
+.unavailable h3{color:var(--warning)}
+.unavailable li{color:var(--text)}
+.panel:has(.verdict) .resultActions {border-top:1px solid var(--line);padding-top:14px;margin-top:16px}
+.empty svg {color:var(--accent)}
+.empty .primary svg {color:var(--on-action)}
+@media(max-width:1090px){
+ nav {left:45%;gap:16px}
+ .tools{gap:4px}
+ .hero{height:165px}
+ .intro p{max-width:46ch;font-size:16px}
+
 }
-#root {
-  background: radial-gradient(ellipse 55rem 28rem at 68% 11rem, #2b7bff18, transparent);
+@media(max-width:940px){
+ .top{width:var(--width)}
+ .tools .emergency{margin-left:3px;padding:9px 11px}
+ .tools .icon-btn{width:34px}
+ nav{gap:9px;left:45%}
+ .checker .tabs button{flex-direction:column;gap:4px;font-size:13px}
+ .checker{--gutter:21px;padding:0 var(--gutter) 20px}
+ .intro p{max-width:36ch}
+ .hero{height:155px}
+
 }
-.hero::before {
-  content: '';
-  position: absolute;
-  inset: 0 -12%;
-  background: radial-gradient(var(--blue) .8px, transparent 1px) 0 0 / 19px 19px;
-  mask-image: radial-gradient(ellipse 42% 67% at 77% 51%, black, transparent);
-  opacity: .24;
-  pointer-events: none;
+@media(max-width:740px){
+ :root{--width:calc(100% - 36px)}
+ .top{height:110px;padding-top:10px}
+ nav{left:0;height:50px}
+ nav button {font-size:13px}
+ .tools .emergency{padding:8px 12px}
+ .brand{font-size:23px;gap:6px}
+ .hero{height:142px}
+ .intro{max-width:60%}
+ .intro h1{font-size:clamp(32px,5.6vw,40px)}
+ .intro p{font-size:14px;line-height:1.5;max-width:31ch;margin-top:7px}
+
+ .checker{--gutter:16px;padding:0 var(--gutter) 16px}
+ .checker .tabs>div {padding:0 3px}
+ .checker .tabs button {font-size:12px;gap:4px}
+ .check-heading{margin:12px 0 8px}
+ .check-heading h2{font-size:15px}
+ .check-heading .how{font-size:12px}
+ .checker .actions{gap:6px;padding-top:14px;margin-top:12px}
+ .private{min-height:28px;font-size:12px}
+ .deep{align-items:flex-start;gap:9px;font-size:13px}
+ .deep small{font-size:12px}
+ .deep input[type=checkbox]{margin-top:2px}
+ .checker .editor:not(.compact) textarea{height:104px}
+ .checker .editor .spread{padding:6px 12px 11px}
+ .subpage{padding-top:25px}
+ .subpage h1{font-size:32px}
+ .examples{margin-top:24px}
+ .examples>div{gap:9px}
+ .examples button{padding:11px 14px}
+ .examples .tile{height:38px;width:38px}
+ .coverage-bar button{font-size:12px}
+ .verdict h2{font-size:23px}
+ .primary{height:auto}
+ .dialog-body h2{font-size:20px}
+ .directory summary {gap:6px}
 }
-.intro h1 span {
-  color: #83d6fa;
+@media(max-width:550px){
+ .hero{height:166px}
+ .intro{max-width:64%}
+ .intro h1{max-width:9ch;font-size:35px;line-height:1.01}
+ .intro p{font-size:13px;max-width:26ch}
+
+ .checker .tabs>div{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));padding:7px;gap:4px}
+ .checker .tabs button{height:52px;grid-column:span 3;border-radius:8px}
+ .checker .tabs button:nth-child(n+5){grid-column:span 4}
+ .checker .tabs button[aria-pressed=true]{background:var(--hover);box-shadow:inset 0 0 0 1px var(--accent)}
+ .checker .tabs button[aria-pressed=true]::after {content:none}
+ nav button{font-size:12px}
+ .tools{gap:3px}
+ .tools .icon-btn{width:36px}
+ .examples button{font-size:14px}
+ .subpage .results{padding:17px}
+ .subpage .spread{flex-wrap:wrap}
+ .summary-item b{max-width:105px;overflow-wrap:anywhere}
+ .priority{padding:12px;gap:8px}
+ .editor textarea{padding:13px}
+ .actions .primary{min-height:46px}
+ .primary{min-width:0}
+ .coverage-bar{margin-top:15px}
 }
-:root[data-theme='Light'] .intro h1 span {
-  color: #1460b7;
+@media(max-width:365px){
+ :root{--width:calc(100% - 24px)}
+ .intro h1{font-size:31px}
+ .intro p{font-size:12.5px}
+ .checker{--gutter:12px}
+ .hero{height:152px}
+ .checker .tabs button {font-size:11.5px}
+ .check-heading .how{font-size:12px}
+ .check-heading .how svg{display:none}
+ .brand{font-size:21px}
+ .tools .icon-btn{width:32px}
+ .tools .emergency{padding:9px}
+ .resources div{align-items:start}
 }
-:root[data-theme='Light'] .coverage-bar {
-  --mint: #086a54;
+@media(prefers-reduced-motion:no-preference){
+ @keyframes arrive{from{transform:translateY(4px)}to{opacity:1;transform:none}}
+ main,.verdict,.progress,.upload strong,details[open]>:not(summary),.ready,.success-msg,.accordion>p,.accordion>ol{animation:arrive .18s ease-out}
+ .tabs button,.deep input:before,.upload,nav button,.chevron{transition:background-color .16s ease-out,color .16s ease-out,transform .16s ease-out}
+ .primary:hover:enabled svg{transform:translateX(2px)}
+ .primary svg{transition:transform .16s ease-out}
 }
-.checker {
-  background: linear-gradient(125deg, var(--glaze), transparent 62%), var(--panel);
-  border-color: color-mix(in srgb, var(--edge) 76%, var(--blue));
-  box-shadow: inset 0 1px 0 #ffffff12, var(--shadow);
+@media(forced-colors:active){
+ .deep input[type=checkbox]{appearance:auto}
+ .deep input:before{display:none}
+ [aria-pressed=true],[aria-current=page]{outline:2px solid Highlight}
 }
-.checker .editor:focus-within {
-  border-color: var(--blue);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 16%, transparent);
+
+
+/* The checker and the other workspaces share the same primary navigation. */
+header .mobile-menu, .top .icon-btn span {display:none}
+.hero {justify-content:center; height:auto; padding:43px 0 35px; text-align:center}
+.hero .intro, .hero .intro p, .hero .intro h1 {max-width:none; margin-inline:auto}
+.hero .intro p {color:var(--muted)}
+.navigation-sheet[open] {
+  position:fixed; inset:0 auto 0 0; margin:0; width:min(310px,88vw);
+  height:100dvh; max-height:100dvh; border:0; border-radius:0;
 }
-.checker .tabs > div button[aria-pressed='true'] {
-  color: var(--text);
-  background: color-mix(in srgb, var(--blue) 20%, var(--panel));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 68%, transparent), 0 2px 6px #06122418;
+.navigation-sheet .dialog-body {padding:24px 18px; min-height:100%}
+.navigation-sheet nav, .top > nav {
+  position:static; transform:none; height:auto; width:100%;display:flex;
+  flex-direction:column; gap:5px; align-items:stretch; justify-content:flex-start;
 }
-.checker .tabs button[aria-pressed='true'] svg { color: var(--blue); }
-.checker .primary {
-  background: linear-gradient(112deg, #2363d9, #214ec0);
-  box-shadow: inset 0 1px #ffffff26, 0 5px 18px #195be838;
+.navigation-sheet nav{margin-top:24px}
+.navigation-sheet nav button, .top > nav button {
+  flex-direction:row; align-items:center; height:46px; border-radius:9px; gap:12px; justify-content:flex-start;
+  padding:0 14px; font-size:15px; color:var(--muted)
 }
-.checker .primary:hover:enabled { box-shadow: 0 5px 22px #276cf85e; }
-.examples button {
-  background: linear-gradient(110deg, var(--glaze), transparent), var(--card);
+.navigation-sheet nav button svg,.top nav button svg{display:block}
+.navigation-sheet nav button[aria-current]::after,.top nav button[aria-current]::after{display:none}
+.navigation-sheet nav button:hover, .top nav button:hover{background:var(--hover)}
+.navigation-sheet nav button[aria-current],.top nav button[aria-current]{
+ background:var(--action);color:var(--on-action); font-weight:610
 }
-@media (min-width: 741px) {
-  .coverage-bar { gap: 10px; }
-  .coverage-bar button, .coverage-bar button + button {
-    border: 1px solid var(--edge);
-    border-radius: 24px;
-    padding: 6px 13px;
-    background: var(--well);
-  }
-  .coverage-bar button:first-child {
-    border-color: color-mix(in srgb, currentColor 40%, transparent);
-    background: color-mix(in srgb, currentColor 6%, var(--bg));
-  }
-  .coverage-bar button:hover { border-color: currentColor; }
+@media screen and (min-width:951px){
+  #root{--side:clamp(207px,16.6vw,255px); padding-left:var(--side); --width:min(1000px,calc(100% - 64px))}
+  #root>header{position:fixed;inset:0 auto 0 0;width:var(--side);height:100dvh;overflow:auto;border-right:1px solid var(--line);border-bottom:0}
+  .top {width:100%; min-height:100%;height:auto; flex-direction:column; align-items:stretch; gap:28px; padding:26px 16px 20px}
+  .top .brand{align-self:flex-start;padding-left:11px}
+  .top .tools {margin-top:auto;flex-direction:column;align-items:stretch; gap:4px;border-top:1px solid var(--edge);padding-top:15px}
+  .top .tools .icon-btn,.top .tools .emergency{justify-content:flex-start;gap:11px; border-radius:9px; width:100%; padding:0 11px;height:43px;font-size:14px}
+  .top .tools .icon-btn span{display:inline}
+  .top .tools .emergency{margin:10px 0 0;justify-content:center;gap:0}.top .tools .emergency svg{margin-right:8px}
+  .hero .intro h1{font-size:clamp(42px,4vw,58px)}
 }
+@media screen and (max-width:950px){
+  header .top{width:calc(100% - 32px);height:70px;padding:0; align-items:center; gap:10px}
+  header .top>nav{display:none}.top .tools .emergency{gap:0}.top .tools .emergency svg{margin-right:6px}
+  header .mobile-menu{display:inline-flex;min-height:40px;min-width:34px}
+  header .tools{margin-left:auto;gap:4px}
+  .hero{padding:32px 0 28px}
+  .hero .intro p{max-width:46ch}
+}
+@media screen and (max-width:520px){
+  header .top{width:calc(100% - 22px);gap:6px;height:64px}
+  .top .tools{gap:1px}
+  .top .tools .emergency{margin-left:4px;padding:9px}
+  .top .brand{font-size:21px;gap:4px}
+  .top .tools .icon-btn{width:33px}
+  .hero .intro h1{font-size:clamp(26px,7.25vw,35px)}
+}
+@media screen and (max-width:379px){
+  .top .brand img{display:none}
+  .top .tools .emergency{padding-inline:6px;font-size:12px}
+}
+
+/* A11 · Ink & Ivory with neutral navigation */
+:root {--nav-line:#0000001A;--nav-hover:#0000000D}
+:root[data-theme="Dark"] {--nav-line:#FFFFFF26;--nav-hover:#FFFFFF0D}
+html .hero .intro p{color:var(--muted)}
+html .checker{box-shadow:0 4px 20px #11111107}
+html .examples .tile.t2,html .examples .tile.t0{color:var(--accent);background:var(--sage)}
+html .examples .tile.t1{color:var(--muted);background:var(--hover)}
+
+html #root>header,html .navigation-sheet{background:var(--head);color:var(--headtext);border-color:var(--nav-line)}
+html .top .brand,html .top .mobile-menu,html .top nav button,html .top .tools .icon-btn,html .navigation-sheet nav button{color:var(--headtext)}
+html .top nav button[aria-current],html .navigation-sheet nav button[aria-current]{background:var(--headaccent);color:var(--headtext);font-weight:550}
+html .top nav button:not([aria-current]):hover,html .top .tools .icon-btn:hover,html .navigation-sheet nav button:not([aria-current]):hover{background:var(--nav-hover)}
+html .top :focus-visible,html .navigation-sheet :focus-visible{outline:2px solid var(--headtext);outline-offset:1px}
+html .top .tools .emergency{color:var(--danger);border-color:transparent}
+html .top .tools .emergency:hover{background:var(--nav-hover)}
+html .top .tools{border-color:var(--nav-line)}
+html .top nav,html .navigation-sheet nav{gap:3px}
+html .top nav button,html .navigation-sheet nav button{height:43px;border-radius:10px;font-size:14px;gap:11px;padding:0 12px}
+@media(min-width:951px){
+ html .top{padding:24px 12px 15px;gap:24px}
+ html .top .tools .emergency{margin-top:0;justify-content:flex-start;font-size:14px;font-weight:500}
+ html .top .tools .emergency svg{margin-right:11px}
+ html .top .tools{gap:2px;padding-top:10px}
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .checker .tabs button { transition: background-color .2s, color .2s, box-shadow .2s; }
-  .checker .primary:hover:enabled, .examples button:hover { transform: translateY(-2px); }
+  @keyframes checkIn { from { transform:translateY(6px) } }
+  .panel.results { animation:checkIn .24s ease-out }
+  .checker .tabs button { transition:color .16s, background-color .16s, box-shadow .16s }
+  .checker .tabs button[aria-pressed=true] { box-shadow:inset 0 -2px currentColor }
 }
-@media (forced-colors: active) {
-  .intro h1 span { color: CanvasText; }
-  .checker .tabs > div button[aria-pressed='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
+
+header .rail-toggle { display:none }
+@media screen and (min-width:951px) {
+  html .top {position:relative}
+  header .rail-toggle {display:grid;place-items:center;position:absolute;right:13px;top:25px;
+    background:var(--nav-hover);color:var(--headtext);width:32px;height:32px;border-radius:8px;padding:0}
+  header .rail-toggle:hover {background:var(--headaccent)}
+  #root:has(>header[data-compact=true]) {--side:72px}
+  html header[data-compact=true] .top {padding-inline:12px;gap:15px}
+  html header[data-compact=true] .top .brand {align-self:center;padding:0;font-size:0;gap:0}
+  html header[data-compact=true] .rail-toggle {position:static;align-self:center}
+  header[data-compact=true] .rail-toggle svg {transform:rotate(180deg)}
+  html header[data-compact=true] .top nav button,
+  html header[data-compact=true] .top .tools :is(.icon-btn,.emergency) {
+    padding:0;gap:0;font-size:0;justify-content:center;min-width:0;width:100%
+  }
+  html header[data-compact=true] .top .tools button span {display:none}
+  html header[data-compact=true] .top .tools .emergency svg {margin:0}
+  @media (prefers-reduced-motion:no-preference) {
+    #root {transition:padding-left .24s cubic-bezier(.2,.75,.25,1)}
+    #root>header {transition:width .24s cubic-bezier(.2,.75,.25,1);overflow-x:hidden}
+    header .rail-toggle svg {transition:transform .22s ease}
+  }
+}
+
+.clues {margin:14px 0;display:flex;flex-wrap:wrap;align-items:center;gap:9px 12px;font-size:14px}
+.clues strong {margin-right:4px}
+.clues button {border:1px solid var(--edge);border-radius:7px;min-height:36px;padding:6px 12px;color:var(--text);background:var(--well)}
+.clues button[aria-pressed=true] {color:var(--panel);background:var(--text)}
+.clues p {margin:0;flex-basis:100%;color:var(--muted)}
+@media(prefers-reduced-motion:no-preference){
+  .clues {animation:arrive .2s ease-out}
+  .examples button svg:last-child {transition:transform .2s ease}
+  .examples button:is(:focus-visible,:hover) svg:last-child {transform:translate(2px,-2px)}
+}
+
+
+.hero:has(.focus-eye){flex-direction:column;padding:16px 0 29px}
+.hero .focus-eye{width:min(48vw,210px);height:auto;flex:none;color:var(--accent);position:static;display:block;margin:0 auto 9px}
+.focus-eye .shutter,.editor .read-sweep{opacity:0;pointer-events:none}
+.editor{position:relative}
+.editor .read-sweep{position:absolute;inset:9px 8px auto;height:2px;background:currentColor}
+main .examples>div{border-block:1px solid var(--line);gap:0}
+main .examples button{border:0;background:transparent;box-shadow:none;border-radius:0}
+main .examples button:is(:hover,:focus-visible,[data-loaded=true]){background:var(--hover)}
+@media(min-width:701px){main .examples button+button{border-left:1px solid var(--line)}}
+@media(max-width:700px){main .examples button+button{border-top:1px solid var(--line)}}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes aperture{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+ @keyframes expose{0%{opacity:0}35%{opacity:.72}100%{opacity:0;transform:translateX(78px)}}
+ @keyframes uncover{from{clip-path:inset(95% 0 0);transform:translateY(10px)}to{clip-path:inset(-5%);transform:none}}
+ @keyframes proof{from{transform:perspective(950px) rotateX(-5deg) translateY(23px)}to{transform:none}}
+ @keyframes sweep{from{opacity:.48;top:8px}to{opacity:0;top:85%}}
+ .focus-eye .eye-line{stroke-dasharray:1;animation:aperture .92s ease-out}
+ .focus-eye .look{transform:translateX(var(--look,0px));transition:transform .18s ease-out}
+ .focus-eye .shutter{animation:expose .85s .1s both}
+ .hero .intro :is(h1,p){animation:uncover .68s cubic-bezier(.2,.8,.2,1) both}
+ .hero .intro p{animation-delay:.11s}
+ main .panel:is(.checker,.results),main .clues{transform-origin:center top;animation:proof .65s cubic-bezier(.17,.85,.28,1) both}
+ .editor .read-sweep{animation:sweep .72s ease-out}
+ .checker .tabs button[aria-pressed=true]::after{animation:uncover .3s ease-out}
 }

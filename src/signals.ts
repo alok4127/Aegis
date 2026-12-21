@@ -30,6 +30,11 @@ export const signals = {
     'Unconfirmed sender domain',
     'The sender or website address differs from the domain you supplied for comparison. Partners and third-party services can use different domains.',
   ],
+  destinationMismatch: [
+    3,
+    'Link outside the expected domain',
+    'A link or embedded destination leads to a different domain from the one you supplied. A third-party service may be legitimate. Check with the organization before continuing.',
+  ],
   pressurePattern: [
     3,
     'Repeated requests',
@@ -172,15 +177,15 @@ export const labels = {
   high: ['High risk', 'Stop here. Avoid replying, opening links or sending anything.'],
   suspicious: ['Suspicious', 'Pause and verify the request before taking any action.'],
   verify: [
-    'Needs verification',
+    'Inconclusive',
     'There is too little evidence to trust the source. Check it independently.',
   ],
   low: [
-    'Low risk indicators',
+    'No warning signs detected',
     'These checks found no major warning signs. This does not guarantee safety.',
   ],
   unknown: [
-    'Unable to assess',
+    'Unable to verify',
     'There is too little readable context to assess the request. Verify it through another channel.',
   ],
 } as const
@@ -210,7 +215,11 @@ export function nextSteps({ reasons: r, level }: Report) {
     steps.push(
       'Stop sending money to unlock work or withdraw earnings. Verify the employer through an independent channel.',
     )
-  if (r.some((id) => ['listed', 'disguise', 'impersonation', 'redirect'].includes(id)))
+  if (
+    r.some((id) =>
+      ['listed', 'disguise', 'impersonation', 'redirect', 'destinationMismatch'].includes(id),
+    )
+  )
     steps.push('Leave the link unopened. Use the organisation’s app or a web address you already know.')
   if (r.includes('intimacy'))
     steps.push(

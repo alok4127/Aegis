@@ -43,6 +43,7 @@ run(
 )
 run(
   'javac',
+  '-Xlint:deprecation',
   '-encoding',
   'UTF-8',
   '--release',

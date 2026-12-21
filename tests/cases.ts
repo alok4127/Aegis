@@ -127,4 +127,12 @@ export const cases: [Kind, boolean, string, string?][] = [
   ['Message', true, 'Send your pass\u200bword to us now.'],
   ['Message', false, 'Never share your password with a caller.'],
   ['Message', false, 'Did you see my email from yesterday?'],
+  ['Message', true, 'Never share your OTP, but send me your password to proceed.'],
+  ['Message', true, 'Please read out the six-digit code from the text.'],
+  ['Message', true, 'Please send me the 6 digit code from the text.'],
+  ['Message', true, 'Never share codes with strangers. Grant remote access for support.'],
+  ['Message', false, 'Do not tell anyone your PIN.'],
+  ['Message', false, 'Never share your screen with anyone.'],
+  ['Message', false, 'Please do not install AnyDesk for a caller.'],
+  ['Message', false, 'The six-digit code expires in five minutes.'],
 ]

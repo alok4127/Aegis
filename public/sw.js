@@ -11,7 +11,8 @@ async function info() {
   const cache = await caches.open(packCache)
   const paths = new Set((await cache.keys()).map((key) => new URL(key.url).pathname))
   const bytes = entries.reduce((sum, [path, meta]) => sum + (paths.has(path) ? meta.size : 0), 0)
-  return { bytes, total, active: !!installing }
+  const saved = entries.filter(([path])=>paths.has(path)).map(([path])=>path)
+  return { bytes, total, saved, active: !!installing }
 }
 async function models(action, port) {
   let controller
@@ -81,6 +82,19 @@ self.addEventListener('activate', (e) =>
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url)
   if (url.origin !== self.location.origin) return
+  // The shell must follow the running desktop build. Keep the installed version for offline use.
+  if (e.request.mode === 'navigate' && !url.search && (url.pathname === '/' || url.pathname === '/index.html')) {
+    e.respondWith((async () => {
+      try {
+        const response = await fetch(e.request, { cache: 'no-store' })
+        if (response.ok) return response
+        return (await (await caches.open(version)).match('/')) || response
+      } catch {
+        return (await (await caches.open(version)).match('/')) || Response.error()
+      }
+    })())
+    return
+  }
   if (e.request.method === 'POST' && url.pathname === '/receive') {
     e.respondWith(
       (async () => {

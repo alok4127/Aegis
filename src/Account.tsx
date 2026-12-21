@@ -161,10 +161,11 @@ export function Account({ saved, save, parse }: Props) {
             <LockKeyhole size={26} />
           </div>
           <div>
-            <h3>Private by default</h3>
+            <h3>What an account shares</h3>
             <p>
-              Use Aegis without signing in. An optional account lets you sync encrypted summaries and
-              share safety reminders. Original submissions and private profiles stay in this browser.
+              No account is needed for checks. You choose when to sync encrypted summaries.
+              The server can see your account ID, circle membership and shared reminder categories.
+              Original submissions and private profiles stay on this device.
             </p>
           </div>
         </div>
