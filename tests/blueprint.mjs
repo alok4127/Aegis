@@ -62,7 +62,7 @@ try {
   await p.getByLabel('Reporting region').selectOption({ label: 'United States' })
   await click('Keep a copy of these steps')
   const checklist = await p.locator('pre').innerText()
-  assert.ok(checklist.includes('reportfraud.ftc.gov') && !checklist.includes('1930'))
+  assert.ok(checklist.split(/\s+/).includes('https://reportfraud.ftc.gov/') && !checklist.includes('1930'))
   await p.screenshot({ path: 'tmp/emergency7.png', fullPage: true })
   await click('Close')
   await click('Open navigation')

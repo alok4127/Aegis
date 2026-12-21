@@ -1,8 +1,15 @@
-import { readFileSync, statSync } from 'node:fs'
+import { readFileSync, openSync, closeSync, fstatSync } from 'node:fs'
 const results = []
 for (const file of process.argv.slice(2)) {
-  if (statSync(file).size > 2048) throw Error('Select only Aegis practice results.')
-  const item = JSON.parse(readFileSync(file, 'utf8'))
+  const fd = openSync(file, 'r')
+  let item
+  try {
+    const info = fstatSync(fd)
+    if (!info.isFile() || info.size > 2048) throw Error('Select only Aegis practice results.')
+    item = JSON.parse(readFileSync(fd, 'utf8'))
+  } finally {
+    closeSync(fd)
+  }
   if (
     item?.exercise !== 'practice-1' ||
     Object.keys(item).length !== 4 ||

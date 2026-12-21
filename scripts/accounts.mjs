@@ -122,8 +122,16 @@ export function accounts({
     const now = clock()
     purge(now)
     const owner = ownerFor(id)
+    if (action === 'signin') {
+      const result = factor.signIn(id, auth, data)
+      return result.challenge ? result : { ...profile(id), ...result }
+    }
+    if (action === 'recover') {
+      factor.recover(id, data)
+      return profile(id)
+    }
     const result=factor.authorize(action,id,auth,ticket,data)
-    if(result) return result.challenge||result.seed||action==='lock'?result:{...profile(id),...result}
+    if(result) return result.seed||action==='lock'?result:{...profile(id),...result}
     switch (action) {
       case 'register':
       case 'status':

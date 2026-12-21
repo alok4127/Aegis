@@ -53,24 +53,45 @@ export function factors(db,clock,limit,check){
    check(step!==undefined,'Enter a fresh six-digit code. Check your clock or wait for the next code.',401)
    return step
  }
- function authorize(action,id,auth,ticket,data){
-  const row=lookup.get(id)
-  const session=digest(ticket)
-  if(action==='signin'){
+ // The account key is verified by accounts.handle before entering this module.
+ // Only the two credential challenges may run without a current factor session.
+ function signIn(id,auth,data){
+   const row=lookup.get(id)
    if(!row)return {}
    if(!data.code)return {challenge:true}
    const step=verify(id,open(auth,id,row.box),data.code,row.last)
    const updated=db.prepare('UPDATE factors SET last=? WHERE id=? AND last<?').run(step,id,step)
    check(updated.changes===1,'Use a fresh code.',401)
    return {ticket:grant(id)}
-  }
-  if(action==='recover'){
+ }
+ function recover(id,data){
+   const row=lookup.get(id)
    limit('recovery-'+id,4)
    check(row&&typeof data.recovery==='string'&&/^[a-f0-9]{32}$/.test(data.recovery)&&timingSafeEqual(Buffer.from(row.recovery),Buffer.from(digest(data.recovery))),'Recovery key rejected.',401)
    db.prepare('DELETE FROM factors WHERE id=?').run(id)
    revoke(id)
    return {}
-  }
+ }
+ function activate(id,auth,data){
+   const row=lookup.get(id)
+   const item=pending.get(id)
+   check(item&&!row,'Start authenticator setup again.',409)
+   const step=verify(id,open(auth,id,item.box),data.code,-1)
+   db.prepare('INSERT INTO factors VALUES(?,?,?,?)').run(id,item.box,item.hash,step)
+   revoke(id)
+   return {ticket:grant(id)}
+ }
+ function disable(id,auth,data){
+   const row=lookup.get(id)
+    check(row,'Two-step sign-in is already off.',409)
+    verify(id,open(auth,id,row.box),data.code,row.last)
+    db.prepare('DELETE FROM factors WHERE id=?').run(id)
+    revoke(id)
+    return {}
+ }
+ function authorize(action,id,auth,ticket,data){
+  const row=lookup.get(id)
+  const session=digest(ticket)
   if(row)check(sessions.get(session)?.id===id,'Unlock again with your account key and authenticator.',401)
   if(action==='lock'){
     sessions.delete(session)
@@ -83,21 +104,8 @@ export function factors(db,clock,limit,check){
     pending.set(id,{box:seal(auth,id,seed),hash:digest(recovery),until:clock()+300000})
     return {seed:base32(seed),recovery}
   }
-  if(action==='activate'){
-   const item=pending.get(id)
-   check(item&&!row,'Start authenticator setup again.',409)
-   const step=verify(id,open(auth,id,item.box),data.code,-1)
-   db.prepare('INSERT INTO factors VALUES(?,?,?,?)').run(id,item.box,item.hash,step)
-   revoke(id)
-   return {ticket:grant(id)}
-  }
-  if(action==='disable'){
-    check(row,'Two-step sign-in is already off.',409)
-    verify(id,open(auth,id,row.box),data.code,row.last)
-    db.prepare('DELETE FROM factors WHERE id=?').run(id)
-    revoke(id)
-    return {}
-  }
+  if(action==='activate')return activate(id,auth,data)
+  if(action==='disable')return disable(id,auth,data)
   if(action==='endsessions'){
     check(row,'Two-step sign-in is off.',409)
     revoke(id)
@@ -111,5 +119,5 @@ export function factors(db,clock,limit,check){
   revoke(id)
   return row?{ticket:grant(id)}:{}
  }
- return {enabled:id=>!!lookup.get(id),purge,authorize,revoke,rotate}
+ return {enabled:id=>!!lookup.get(id),purge,signIn,recover,authorize,revoke,rotate}
 }

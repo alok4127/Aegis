@@ -134,6 +134,7 @@ self.addEventListener('fetch', (e) => {
   }
 })
 self.addEventListener('message', (e) => {
+  if (e.origin !== self.location.origin || !e.source?.url || new URL(e.source.url).origin !== self.location.origin) return
   if (e.data?.models && e.ports[0]) {
     e.waitUntil(models(e.data.models, e.ports[0]))
     return

@@ -36,7 +36,7 @@ async function provenance(file: File, signal: AbortSignal) {
 export const enhanced =
   /^https?:$/.test(location.protocol) &&
   window.isSecureContext &&
-  !location.hostname.endsWith('appassets.androidplatform.net')
+  location.hostname !== 'appassets.androidplatform.net'
 export const formats = {
   Image: 'image/png,image/jpeg,image/webp',
   Voice: 'audio/wav,audio/x-wav,audio/mp3,audio/mpeg,audio/mp4,audio/ogg,audio/webm,audio/x-m4a',
@@ -162,6 +162,15 @@ async function waitFor(el: HTMLMediaElement, event: string, signal: AbortSignal)
     el.addEventListener('error', fail)
   })
 }
+export function recordingUrl(file: File) {
+  const url = URL.createObjectURL(file)
+  if (!url.startsWith('blob:') || new URL(url).origin !== location.origin) {
+    URL.revokeObjectURL(url)
+    throw Error('Only a local recording can be played.')
+  }
+  return url
+}
+
 export async function transcribe(
   file: File,
   kind: 'Voice' | 'Video',
@@ -171,7 +180,7 @@ export async function transcribe(
   await validateFile(file, kind)
   signal.throwIfAborted()
   const player = document.createElement('video')
-  const url = URL.createObjectURL(file)
+  const url = recordingUrl(file)
   player.muted = true
   player.preload = 'metadata'
   try {
@@ -361,7 +370,7 @@ export async function inspectMedia(
       bitmap.close()
     }
   } else {
-    const url = URL.createObjectURL(file)
+    const url = recordingUrl(file)
     const player = document.createElement('video')
     player.muted = true
     player.preload = 'auto'

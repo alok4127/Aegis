@@ -37,7 +37,7 @@ import './extra.css'
 import './dashboard.css'
 import { Coverage, CoverageDetails } from './Coverage.tsx'
 import { ChevronLeft, Shield, Users, Image, Mic, Video, FileUp } from 'lucide-react'
-import { validateFile, transcribe, enhanced, formats, isMedia, inspectMedia, predict } from './media.ts'
+import { recordingUrl, validateFile, transcribe, enhanced, formats, isMedia, inspectMedia, predict } from './media.ts'
 import { Guard, receiveShared, setupShare } from './Guard.tsx'
 import { RecentChecks, SummaryList } from './Summaries.tsx'
 import { Account } from './Account.tsx'
@@ -288,7 +288,7 @@ function Playback({ file, kind }: { file: File; kind: 'Voice' | 'Video' }) {
     validateFile(file, kind)
       .then(() => {
         if (!active) return
-        src = URL.createObjectURL(file)
+        src = recordingUrl(file)
         setUrl(src)
       })
       .catch(() => {
@@ -320,7 +320,7 @@ function Playback({ file, kind }: { file: File; kind: 'Voice' | 'Video' }) {
         (failed ? (
           <p role="alert">This recording cannot be previewed. Try a supported format.</p>
         ) : (
-          url &&
+          url.startsWith('blob:') &&
           (kind === 'Voice' ? (
             <audio
               ref={(el) => {

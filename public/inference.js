@@ -9,8 +9,16 @@ const expected = {
   text: 'ef6330f3f756e45e17a67bc7d7bc0c41996bee52b28ba7b1b537342866436530',
   vocab: '07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3',
 }
+const sources = Object.freeze({
+  transcript: './models/transcript.onnx',
+  voice: './models/voice.onnx',
+  image: './models/image.onnx',
+  text: './models/text.onnx',
+  vocab: './models/vocab.txt',
+})
 async function weights(name) {
-  const response = await fetch('./models/' + name + (name === 'vocab' ? '.txt' : '.onnx'))
+  if (typeof name !== 'string' || !Object.hasOwn(sources, name)) throw Error()
+  const response = await fetch(sources[name], { redirect: 'error', mode: 'same-origin' })
   if (!response.ok) throw Error()
   const bytes = await response.arrayBuffer()
   const digest = await crypto.subtle.digest('SHA-256', bytes)
@@ -97,8 +105,11 @@ async function transcribe(model, samples) {
   }
   return text.replace(/\s+/g, ' ').trim()
 }
-self.onmessage = async ({ data: { type, inputs } }) => {
+self.onmessage = async (event) => {
+  if (event.origin && event.origin !== self.location.origin) return
   try {
+    const { type, inputs } = event.data
+    if (type === 'vocab' || !Array.isArray(inputs)) throw Error()
     const model = await ort.InferenceSession.create(await weights(type), {
       executionProviders: ['wasm'],
     })

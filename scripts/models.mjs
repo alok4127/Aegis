@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { installVerified } from './verified-file.mjs'
+import { mkdir, readFile } from 'node:fs/promises'
 export const models = {
   transcript: [
     'Xenova/wav2vec2-base-960h/resolve/a19f851b3d42865797e410752b4c570c871e4825/onnx/model_quantized.onnx',
@@ -20,6 +21,7 @@ export const models = {
 }
 await mkdir('public/models', { recursive: true })
 async function get(name, path, hash) {
+  if (!/^(?:(?:transcript|image|voice|text)\.onnx|vocab\.txt)$/.test(name)) throw Error('Unknown model')
   const file = 'public/models/' + name
   const digest = (b) => createHash('sha256').update(b).digest('hex')
   if (
@@ -33,10 +35,8 @@ async function get(name, path, hash) {
   const res = await fetch('https://huggingface.co/' + path, { signal: AbortSignal.timeout(240000) })
   if (!res.ok) throw Error(name + ' HTTP ' + res.status)
   const b = Buffer.from(await res.arrayBuffer())
-  if (hash && digest(b) !== hash) throw Error('Model checksum failed')
-  console.log(name, b.length, digest(b))
-  if (name.endsWith('.json')) console.log(JSON.parse(b).id2label)
-  await writeFile(file, b)
+  await installVerified(file, b, hash)
+  console.log(name, b.length, hash)
 }
 const results = await Promise.allSettled([
   ...Object.entries(models).map(([name, [path, hash]]) => get(name + '.onnx', path, hash)),

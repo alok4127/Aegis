@@ -29,6 +29,9 @@ public final class MainActivity extends Activity {
     root.addView(view,new LinearLayout.LayoutParams(-1,0,1));
     setContentView(root);
     WebSettings settings=view.getSettings();
+    // Only the packaged offline app runs here. No network, file access or JS bridge.
+    settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+    settings.setJavaScriptCanOpenWindowsAutomatically(false);
     settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);
     settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);
     view.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);

@@ -151,5 +151,5 @@ test('simulated Stripe price, checkout, existing subscriptions and portal use se
   assert.equal((await adapter.run('plan', user)).cancelling, true)
   await assert.rejects(adapter.run('checkout', user))
   assert.equal(created, 1)
-  assert.match((await adapter.run('portal', user)).url, /billing.stripe.com/)
+  assert.equal(new URL((await adapter.run('portal', user)).url).origin, 'https://billing.stripe.com')
 })
