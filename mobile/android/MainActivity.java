@@ -58,8 +58,12 @@ public final class MainActivity extends Activity {
       }
       @Override public boolean shouldOverrideUrlLoading(WebView web,WebResourceRequest request){
         Uri uri=request.getUrl();
-        if(request.isForMainFrame()&&HOME.equals(web.getUrl())&&request.hasGesture()&&(uri.toString().equals("tel:1930")||"https".equals(uri.getScheme())&&java.util.Arrays.asList("cert.pl","cybercrime.gov.in","consumer.ftc.gov","github.com").contains(uri.getHost()))){
-          try{startActivity(new Intent("tel".equals(uri.getScheme())?Intent.ACTION_DIAL:Intent.ACTION_VIEW,uri));}catch(ActivityNotFoundException ignored){}
+        if(OfflinePolicy.canOpenExternal(web.getUrl(),uri.toString(),request.isForMainFrame(),request.hasGesture())){
+          try{
+            startActivity(new Intent("tel".equals(uri.getScheme())?Intent.ACTION_DIAL:Intent.ACTION_VIEW,uri));
+          }catch(ActivityNotFoundException unavailable){
+            Toast.makeText(MainActivity.this,"No app available to open this link.",Toast.LENGTH_SHORT).show();
+          }
         }
         return true;
       }

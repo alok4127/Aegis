@@ -15,5 +15,24 @@ final class OfflinePolicy {
     return RESOURCE.matcher(path).matches() ? path : null;
   }
 
+  // These destinations are handed to Android, never loaded inside the WebView.
+  static boolean canOpenExternal(String page, String destination, boolean mainFrame, boolean gesture) {
+    if (!mainFrame || !gesture || !HOME.equals(page) || destination == null) return false;
+    switch (destination) {
+      case "tel:1930":
+      case "https://cybercrime.gov.in/":
+      case "https://reportfraud.ftc.gov/":
+      case "https://www.reportfraud.police.uk/":
+      case "https://stopthinkfraud.campaign.gov.uk/reporting-fraud/":
+      case "https://www.cyber.gov.au/submit-a-report?report_type=individual":
+      case "https://consumer.ftc.gov/articles/what-do-if-you-were-scammed":
+      case "https://cert.pl/en/warning-list/":
+      case "https://github.com/phishdestroy/destroylist":
+        return true;
+      default:
+        return false;
+    }
+  }
+
   private OfflinePolicy() {}
 }
