@@ -103,13 +103,23 @@ try {
     await other.setViewportSize({ width, height: 820 })
     assert.ok(
       await other.evaluate(() => {
-        const tools = document.querySelector('.tools').getBoundingClientRect()
-        const brand = document.querySelector('.brand').getBoundingClientRect()
-        const nav = document.querySelector('nav').getBoundingClientRect()
+        // The desktop rail stacks controls vertically. Mobile uses a single row.
+        const header = document.querySelector('header')
+        const bounds = header.getBoundingClientRect()
+        const buttons = [...header.querySelectorAll('button')]
+          .map(button => button.getBoundingClientRect())
+          .filter(rect => rect.width && rect.height)
         return (
           document.body.scrollWidth === innerWidth &&
-          tools.left >= brand.right - 1 &&
-          (nav.top >= tools.bottom - 1 || nav.right <= tools.left + 1)
+          header.scrollWidth <= header.clientWidth + 1 &&
+          buttons.length > 0 &&
+          buttons.every((a, index) =>
+            a.left >= bounds.left - 1 && a.right <= bounds.right + 1 &&
+            buttons.slice(index + 1).every(b =>
+              a.right <= b.left + 1 || b.right <= a.left + 1 ||
+              a.bottom <= b.top + 1 || b.bottom <= a.top + 1
+            )
+          )
         )
       }),
       'Header overflow at ' + width,

@@ -91,7 +91,7 @@ try {
         view,
         checks.length,
         'sampled, minimum',
-        Math.min(...checks.map((i) => +i.ratio)),
+        checks.length ? Math.min(...checks.map((i) => +i.ratio)) : 'n/a',
         checks.filter((i) => !i.ok),
         r.violations.map((i) => i.id),
       )

@@ -59,6 +59,7 @@ try {
   await page.getByText('Unconfirmed sender domain').waitFor()
   await page.getByText('Changed payment destination').waitFor()
   await check('Email result')
+  await click('Open navigation')
   await click('Safety guide')
   await click('Start exercise')
   await check('Guide')
@@ -92,6 +93,7 @@ try {
   assert.equal(await page.evaluate(() => JSON.stringify(localStorage).includes('practice-1')), false)
   assert.deepEqual(requests, [])
   for (const view of ['Guard', 'History', 'Account and family']) {
+    if (view !== 'Account and family') await click('Open navigation')
     await click(view)
     await check(view)
   }
