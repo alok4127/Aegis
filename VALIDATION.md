@@ -32,3 +32,9 @@ Obtain consent before a session. Describe the purpose, the optional file, the in
 - Evaluate independently labelled messages and media with reuse permission. Separate speakers, source images and generators across development and test sets. Include cropped, compressed, edited and dubbed media, benign synthetic clips and language variation. Report misses, false alarms, uncertain cases, sample counts and model limitations.
 - Test real Android and iOS devices, offline startup, power use, file sharing, export, emergency navigation, Android permission revocation, VoiceOver, TalkBack, keyboard navigation, zoom and assistive technology. The iOS source archive still requires a Mac.
 - Arrange independent security testing, data licensing and retention reviews, support and disclosure ownership, provider test transactions and release credentials. Record remediation and approval. Reconfirm name availability before any public distribution.
+
+## GitHub Actions
+
+Aegis CI runs on pushes, pull requests and manual dispatch. It runs the Node 24 tests, compares the evaluation with the committed report, scans source for credential patterns and fails the npm audit on high or critical findings. The browser job verifies model checksums even on cache hits, builds the app, smoke-tests the server package and runs the browser suites with temporary account data. Guard uses Playwright's Chromium via `AEGIS_TEST_CHROME`. The local Chrome for Testing path remains the default.
+
+The workflow does not publish packages, sign releases or deploy the app. Native device and manual accessibility checks remain separate.

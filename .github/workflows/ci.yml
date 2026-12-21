@@ -1,0 +1,96 @@
+name: Aegis CI
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aegis-ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Unit and service tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit
+      - run: npm test
+      - name: Account service, recovery and two-step verification
+        run: node --test tests/service.mjs tests/recovery.mjs tests/factors.mjs
+      - name: Check the published evaluation against the fixture results
+        run: |
+          npm run evaluate
+          git diff --exit-code -- EVALUATION.md
+
+  security:
+    name: Source and dependency checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node scripts/verify-source.mjs
+      - run: npm audit --audit-level=high
+
+  browser:
+    name: Production build and browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: public/models
+          key: aegis-models-${{ hashFiles('scripts/models.mjs') }}
+      - name: Download and verify pinned models, including cache hits
+        run: |
+          npm run models || { sleep 10; npm run models; }
+      - run: npm run build
+      - name: Smoke-test the packaged server
+        run: python3 scripts/server-package.py
+      - name: Test standalone HTML and accounts
+        run: |
+          npm run test:browser
+          node tests/accounts.mjs
+      - name: Verify Guard in an isolated extension profile
+        run: |
+          npx --no-install playwright-core install --no-shell chromium
+          export AEGIS_TEST_CHROME="$(node -p "require('playwright-core').chromium.executablePath()")"
+          npm run test:guard
+      - name: Test the PWA, accessibility, certificates, media and speech
+        env:
+          AEGIS_DATABASE: ':memory:'
+          AEGIS_BUILD_CACHE: ${{ runner.temp }}
+        run: |
+          curl --fail --silent --show-error --location --retry 3 \
+            https://raw.githubusercontent.com/contentauth/c2pa-rs/4851e617f56e32b8b5423767d05cf7d6436af711/sdk/tests/fixtures/C.jpg \
+            -o "$AEGIS_BUILD_CACHE/c2pa-06-C.jpg"
+          node scripts/serve.mjs &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 12 --retry-connrefused --retry-delay 1 http://127.0.0.1:4175/ -o /dev/null
+          for suite in pwa blueprint usability contrast certificate provenance media speech; do
+            echo "::group::test:$suite"
+            npm run "test:$suite"
+            echo "::endgroup::"
+          done
