@@ -53,6 +53,7 @@ run(
   '-d',
   dir + 'classes',
   java + 'MainActivity.java',
+  java + 'OfflinePolicy.java',
   java + 'NotificationGuard.java',
 )
 run('jar', 'cf', dir + 'classes.jar', '-C', dir + 'classes', '.')

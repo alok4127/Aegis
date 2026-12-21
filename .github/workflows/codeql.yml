@@ -67,7 +67,8 @@ jobs:
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner.jar | sort -V | tail -1)
           test -f "$platform" && test -f "$signer"
           javac --release 11 -encoding UTF-8 -cp "$platform" -d "$RUNNER_TEMP/classes" \
-            mobile/android/MainActivity.java mobile/android/NotificationGuard.java
+            mobile/android/MainActivity.java mobile/android/NotificationGuard.java mobile/android/OfflinePolicy.java tests/OfflinePolicyTest.java
+          java -ea -cp "$RUNNER_TEMP/classes" local.aegis.check.OfflinePolicyTest
           javac -cp "$signer" -d "$RUNNER_TEMP/classes" mobile/android/Sign.java
       - name: Compile the iOS app and Share extension for the simulator
         if: matrix.language == 'swift'

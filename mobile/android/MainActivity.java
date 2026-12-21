@@ -15,7 +15,7 @@ public final class MainActivity extends Activity {
   private WebView view;
   private ValueCallback<Uri[]> picker;
   private Button guard;
-  private static final String HOME="https://android.aegis.invalid/";
+  private static final String HOME=OfflinePolicy.HOME;
   private boolean delivered;
   @Override public void onCreate(Bundle state){
     super.onCreate(state);
@@ -32,12 +32,13 @@ public final class MainActivity extends Activity {
     // Only the packaged offline app runs here. No network, file access or JS bridge.
     settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
     settings.setJavaScriptCanOpenWindowsAutomatically(false);
-    settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);
+    settings.setDomStorageEnabled(true);
     settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);
     view.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
     settings.setBlockNetworkLoads(true);
     view.setWebChromeClient(new WebChromeClient(){
       @Override public boolean onShowFileChooser(WebView web,ValueCallback<Uri[]> result,FileChooserParams params){
+        if(!HOME.equals(web.getUrl()))return false;
         if(picker!=null)picker.onReceiveValue(null);
         picker=result;
         Intent open=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);
@@ -48,24 +49,28 @@ public final class MainActivity extends Activity {
     });
     view.setWebViewClient(new WebViewClient(){
       @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest request){
-        String url=request.getUrl().toString();
-        String path=request.getUrl().getPath();
-        if(url.startsWith(HOME)&&path!=null&&!path.contains("..")){
-          if(path.equals("/"))path="/index.html";
+        String path=OfflinePolicy.asset(request.getMethod(),request.getUrl().toString(),request.isForMainFrame());
+        if(path!=null){
           String mime=path.endsWith(".html")?"text/html":path.endsWith(".css")?"text/css":path.endsWith(".js")||path.endsWith(".mjs")?"text/javascript":path.endsWith(".wasm")?"application/wasm":path.endsWith(".svg")?"image/svg+xml":path.endsWith(".woff2")?"font/woff2":"application/octet-stream";
-          try{return new WebResourceResponse(mime,null,getAssets().open(path.substring(1)));}catch(Exception ignored){}
+          try{return new WebResourceResponse(mime,null,getAssets().open(path));}catch(Exception ignored){}
         }
         return new WebResourceResponse("text/plain","UTF-8",null);
       }
       @Override public boolean shouldOverrideUrlLoading(WebView web,WebResourceRequest request){
         Uri uri=request.getUrl();
-        if(request.hasGesture()&&(uri.toString().equals("tel:1930")||"https".equals(uri.getScheme())&&java.util.Arrays.asList("cert.pl","cybercrime.gov.in","consumer.ftc.gov","github.com").contains(uri.getHost()))){
+        if(request.isForMainFrame()&&HOME.equals(web.getUrl())&&request.hasGesture()&&(uri.toString().equals("tel:1930")||"https".equals(uri.getScheme())&&java.util.Arrays.asList("cert.pl","cybercrime.gov.in","consumer.ftc.gov","github.com").contains(uri.getHost()))){
           try{startActivity(new Intent("tel".equals(uri.getScheme())?Intent.ACTION_DIAL:Intent.ACTION_VIEW,uri));}catch(ActivityNotFoundException ignored){}
         }
         return true;
       }
+      @Override public void onPageStarted(WebView web,String url,android.graphics.Bitmap icon){
+        if(!HOME.equals(url)){
+          web.getSettings().setJavaScriptEnabled(false);
+          web.stopLoading();
+        }
+      }
       @Override public void onPageFinished(WebView web,String url){
-        if(delivered||!url.startsWith(HOME))return;
+        if(delivered||!HOME.equals(url)||!HOME.equals(web.getUrl()))return;
         delivered=true;
         Intent intent=getIntent();
         if(!Intent.ACTION_SEND.equals(intent.getAction()))return;
@@ -73,6 +78,17 @@ public final class MainActivity extends Activity {
         new Thread(()->receive(intent)).start();
       }
     });
+    // Never grant script execution before the packaged-only client is installed.
+    boolean isolated = settings.getBlockNetworkLoads() && !settings.getAllowFileAccess()
+        && !settings.getAllowContentAccess() && !settings.getJavaScriptCanOpenWindowsAutomatically()
+        && settings.getMixedContentMode()==WebSettings.MIXED_CONTENT_NEVER_ALLOW
+        && checkSelfPermission(android.Manifest.permission.INTERNET)!=android.content.pm.PackageManager.PERMISSION_GRANTED;
+    settings.setJavaScriptEnabled(isolated);
+    if(!isolated){
+      Toast.makeText(this,"Unable to start the offline checker safely.",Toast.LENGTH_LONG).show();
+      finish();
+      return;
+    }
     view.loadUrl(HOME);
   }
   private static Uri sharedUri(Intent intent){
@@ -103,7 +119,12 @@ public final class MainActivity extends Activity {
       }
       if(payload.length()==0)throw new IOException();
     }catch(Exception e){try{payload.put("error","Unable to read share. Use the file picker for files over 8 MB.");}catch(Exception ignored){}}
-    runOnUiThread(()->{if(!isDestroyed())view.evaluateJavascript("(function deliver(value,n){if(window.aegisShare)window.aegisShare(value);else if(n)setTimeout(()=>deliver(value,n-1),100)})("+payload.toString()+",40)",null);});
+    // Share data is never compiled as JavaScript, even when it contains quotes or markup.
+    runOnUiThread(()->{
+      if(!isDestroyed()&&!isFinishing()&&HOME.equals(view.getUrl())){
+        view.postWebMessage(new WebMessage(payload.toString()),Uri.parse(HOME));
+      }
+    });
   }
   private boolean opted(){return getSharedPreferences("settings",MODE_PRIVATE).getBoolean("guard",false);}
   private void manageGuard(){

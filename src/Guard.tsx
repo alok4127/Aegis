@@ -43,6 +43,31 @@ declare global {
     aegisShare?: (data: Shared & { bytes?: string; mime?: string }) => void
   }
 }
+// Android posts one origin-targeted WebMessage after the document finishes loading.
+// Install before React mounts so a cold start cannot lose the initial share.
+if (location.origin === 'https://android.aegis.invalid') {
+  window.addEventListener('message', (event) => {
+    if (event.source !== null || (event.origin !== '' && event.origin !== 'null')) return
+    if (typeof event.data !== 'string' || event.data.length > 12_000_000) return
+    let value
+    try {
+      value = JSON.parse(event.data)
+      if (!value || typeof value !== 'object') return
+      if (value.text != null && (typeof value.text !== 'string' || value.text.length > 10000)) return
+      if (value.error != null && typeof value.error !== 'string') return
+      if (value.bytes != null && (typeof value.bytes !== 'string' || typeof value.mime !== 'string' ||
+        !/^(image|audio|video)\/[A-Za-z0-9.+-]+$/.test(value.mime))) return
+    } catch {
+      return
+    }
+    const { text, bytes, mime, error } = value
+    function deliver(attempts: number) {
+      if (window.aegisShare) window.aegisShare({ text, bytes, mime, error })
+      else if (attempts > 0) setTimeout(() => deliver(attempts - 1), 100)
+    }
+    deliver(40)
+  })
+}
 export function setupShare(receive: (s: Shared) => void) {
   window.aegisShare = (s) => {
     if (s.bytes && s.mime) {
