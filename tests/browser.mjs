@@ -28,6 +28,15 @@ try {
     await p.screenshot({ path: 'tmp/' + width + '.png', fullPage: true })
   }
   p.on('request', (r) => requests.push(r.url()))
+  // Android can deliver multiple shares to the same mounted checker.
+  await p.evaluate(() => window.aegisShare({ text: 'https://example.org/test' }))
+  const linkDraft = p.getByRole('textbox', { name: 'Link to check', exact: true })
+  await linkDraft.waitFor()
+  assert.equal(await linkDraft.inputValue(), 'https://example.org/test')
+  await p.evaluate(() => window.aegisShare({ text: 'Second shared message' }))
+  const messageDraft = p.getByRole('textbox', { name: 'Message to check', exact: true })
+  await messageDraft.waitFor()
+  assert.equal(await messageDraft.inputValue(), 'Second shared message')
   const marker = 'confidential-test-only-1009'
   await input.fill(marker)
   await click('Clear')

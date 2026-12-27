@@ -461,9 +461,10 @@ function App() {
       if (!shared) return
       reset()
       setPage('Check')
-      changeKind(shared.kind)
+      setKind(shared.kind)
       setFile(shared.file)
       setDraft(shared.text)
+      window.scrollTo(0, 0)
       if (shared.error) setError(shared.error)
     })
   }, [])

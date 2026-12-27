@@ -80,10 +80,7 @@ public final class MainActivity extends Activity {
         if(delivered||!HOME.equals(url)||!HOME.equals(web.getUrl()))return;
         delivered=true;
         connectDocument(web);
-        Intent intent=getIntent();
-        if(!Intent.ACTION_SEND.equals(intent.getAction()))return;
-        setIntent(new Intent());
-        new Thread(()->receive(intent)).start();
+        deliverShare(getIntent());
       }
     });
     // Never grant script execution before the packaged-only client is installed.
@@ -162,6 +159,20 @@ public final class MainActivity extends Activity {
     backPending=true;
     channel.postMessage(new WebMessage("back"));
   }
+  private int shareSequence;
+  @Override protected void onNewIntent(Intent intent){
+    super.onNewIntent(intent);
+    if(!Intent.ACTION_SEND.equals(intent.getAction()))return;
+    if(delivered)deliverShare(intent);
+    else setIntent(intent);
+  }
+  private void deliverShare(Intent intent){
+    if(!Intent.ACTION_SEND.equals(intent.getAction()))return;
+    setIntent(new Intent());
+    // A slow file read must never replace a newer share.
+    int sequence=++shareSequence;
+    new Thread(()->receive(intent,sequence)).start();
+  }
   private static Uri sharedUri(Intent intent){
     if(Build.VERSION.SDK_INT >= 33){
       return intent.getParcelableExtra(Intent.EXTRA_STREAM,Uri.class);
@@ -171,7 +182,7 @@ public final class MainActivity extends Activity {
     Parcelable stream=intent.getParcelableExtra(Intent.EXTRA_STREAM);
     return stream instanceof Uri ? (Uri)stream : null;
   }
-  private void receive(Intent intent){
+  private void receive(Intent intent,int sequence){
     JSONObject payload=new JSONObject();
     String reason="Unable to read this share. Select the file directly or paste the text.";
     try{
@@ -205,7 +216,7 @@ public final class MainActivity extends Activity {
     }
     // Share data is never compiled as JavaScript, even when it contains quotes or markup.
     runOnUiThread(()->{
-      if(!isDestroyed()&&!isFinishing()&&HOME.equals(view.getUrl())){
+      if(sequence==shareSequence&&!isDestroyed()&&!isFinishing()&&HOME.equals(view.getUrl())){
         view.postWebMessage(new WebMessage(payload.toString()),Uri.parse(HOME));
       }
     });
