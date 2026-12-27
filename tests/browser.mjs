@@ -28,6 +28,28 @@ try {
     await p.screenshot({ path: 'tmp/' + width + '.png', fullPage: true })
   }
   p.on('request', (r) => requests.push(r.url()))
+  await click('Image')
+  const sample = await p.evaluate(() => {
+    const c = document.createElement('canvas')
+    c.width = 90
+    c.height = 60
+    c.getContext('2d').fillRect(0, 0, 90, 60)
+    return c.toDataURL().split(',')[1]
+  })
+  await p.getByLabel('Choose media').setInputFiles({
+    name: 'preview.png', mimeType: 'image/png', buffer: Buffer.from(sample, 'base64'),
+  })
+  const preview = p.locator('.image-review canvas')
+  assert.equal(await preview.count(), 0)
+  await click('Preview image')
+  await p.waitForFunction(() => document.querySelector('.image-review canvas')?.width === 90)
+  assert.equal(await preview.evaluate(c => c.getContext('2d').getImageData(0, 0, 1, 1).data[3]), 255)
+  await click('Hide preview')
+  assert.equal(await preview.count(), 0)
+  await click('Preview image')
+  await click('Remove file')
+  assert.equal(await preview.count(), 0)
+  await click('Message')
   // Android can deliver multiple shares to the same mounted checker.
   await p.evaluate(() => window.aegisShare({ text: 'https://example.org/test' }))
   const linkDraft = p.getByRole('textbox', { name: 'Link to check', exact: true })

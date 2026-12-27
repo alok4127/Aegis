@@ -362,7 +362,7 @@ function Playback({ file, kind }: { file: File; kind: 'Voice' | 'Video' }) {
           >
             {[0.25, 0.5, 0.75, 1, 1.25, 1.5].map((s) => (
               <option value={s} key={s}>
-                {s}×
+                {s}Ã—
               </option>
             ))}
           </select>
@@ -371,6 +371,41 @@ function Playback({ file, kind }: { file: File; kind: 'Voice' | 'Video' }) {
     </div>
   )
 }
+function LocalPreview({file}: {file: File}) {
+  const [open,setOpen] = useState(false)
+  const [failed,setFailed] = useState(false)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    if (!open) return
+    let active = true
+    async function draw() {
+      await validateFile(file, 'Image')
+      if (!active) return
+      const image = await createImageBitmap(file)
+      try {
+        if (!active || !canvas.current) return
+        const node = canvas.current
+        const scale = Math.min(1, 680 / image.width, 440 / image.height)
+        node.width = Math.max(1, Math.round(image.width * scale))
+        node.height = Math.max(1, Math.round(image.height * scale))
+        const context = node.getContext('2d')
+        if (!context) throw Error()
+        context.drawImage(image, 0, 0, node.width, node.height)
+      } finally { image.close() }
+    }
+    draw().catch(() => { if (active) setFailed(true) })
+    return () => { active = false }
+  }, [open,file])
+  return <div className="image-review">
+    <button type="button" className="how" aria-expanded={open}
+      onClick={() => {setFailed(false);setOpen(!open)}}>
+      {open ? 'Hide preview' : 'Preview image'}
+    </button>
+    {open && (failed ? <p role="status">Preview unavailable. Choose a supported image.</p>
+      : <canvas ref={canvas} role="img" aria-label="Local preview of the selected image" />)}
+  </div>
+}
+
 function App() {
   const [compact, setCompact] = useState(() => {
     try { return localStorage.getItem('aegis.compact') === '1' } catch { return false }
@@ -387,6 +422,8 @@ function App() {
   const [draft, setDraft] = useState('')
   const exercise = examples.find(item => item.text === draft && item.kind === kind)
   const [clue, setClue] = useState<string>('')
+  const clueIndex = exercise ? Math.max(0,exercise.clues.findIndex(([,part])=>part===clue)) : 0
+  const practice = exercise?.clues[clueIndex]
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [report, setReport] = useState<Report | null>(null)
@@ -910,13 +947,14 @@ function App() {
                     </strong>
                     <small>
                       {file
-                        ? (file.size / 1048576).toFixed(2) + ' MB · Choose another file'
+                        ? (file.size < 10486 ? Math.ceil(file.size / 1024) + ' KB' : (file.size / 1048576).toFixed(2) + ' MB') + ' · Choose another file'
                         : kind === 'Image'
                           ? 'JPEG, PNG or WebP · Up to 12 MB'
                           : (kind === 'Voice' ? 'WAV, MP3, M4A, OGG or WebM' : 'MP4 or WebM') +
                             ' · Up to 40 MB and 5 minutes'}
                     </small>
                   </label>
+                  {file && kind === 'Image' && <LocalPreview key={fileId} file={file} />}
                   {file && (
                     <div className="media-actions">
                       {kind !== 'Image' && <Playback key={fileId} file={file} kind={kind} />}
@@ -1096,9 +1134,27 @@ function App() {
                   </span>
                 </div>
               </div>
-              {kind === 'Message' && (expected || /\S[.。]\S|https?:/i.test(draft)) && comparison}
+              {kind === 'Message' && (expected || /\S[.ã€‚]\S|https?:/i.test(draft)) && comparison}
               {exercise && <div className="clues" aria-label="Practice clues" role="group">
                 <strong>Spot the warning signs</strong>
+        {typeof document !== 'undefined' && document.fullscreenEnabled && <button type="button" className="focus-object" onClick={event=>{
+          const panel = event.currentTarget.closest<HTMLElement>('.clues')
+          if (!panel) return
+          const action = document.fullscreenElement === panel ? document.exitFullscreen() : panel.requestFullscreen()
+          action.catch(()=>panel.scrollIntoView({block:'center',behavior:'instant'}))
+        }}><span>Focus example</span><span>Exit focus</span></button>}
+                {practice && <div className="clue-reader">
+                  <div aria-live="polite" aria-atomic="true">
+                    <div className="clue-step" key={practice[1]}>
+                      <span>Clue {clueIndex+1} of {exercise.clues.length} · {practice[0]}</span>
+                      <blockquote><mark>{practice[1]}</mark></blockquote>
+                      <p>{practice[2]}</p>
+                    </div>
+                  </div>
+                  <button type="button" onClick={()=>setClue(exercise.clues[(clueIndex+1)%exercise.clues.length][1])}>
+                    {clueIndex===exercise.clues.length-1?'First clue':'Next clue'} →
+                  </button>
+                </div>}
                 {exercise.clues.map(([label, fragment])=><button type="button" key={fragment}
                   aria-pressed={clue===fragment} onClick={()=>{
                     const start=draft.indexOf(fragment)
