@@ -1,3 +1,4 @@
+import { saveDocument } from './deviceFiles.ts'
 import { useState } from 'react'
 import {
   ArrowUpRight,
@@ -201,12 +202,7 @@ export function TextActions({ text, name, label }: { text: string; name: string;
     }
   }
   function download() {
-    const a = document.createElement('a')
-    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }))
-    a.href = url
-    a.download = 'aegis-' + name + '.txt'
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    saveDocument('aegis-' + name + '.txt', text, 'text/plain;charset=utf-8')
   }
   return (
     <>

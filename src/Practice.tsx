@@ -1,3 +1,4 @@
+import { saveDocument } from './deviceFiles.ts'
 import { useState } from 'react'
 import { GraduationCap, ArrowRight, RotateCcw } from 'lucide-react'
 const scenarios = [
@@ -60,17 +61,13 @@ export function Practice() {
   }
   function download() {
     if (!consent || answers.length !== scenarios.length) return
-    const link = document.createElement('a')
     const data = {
       exercise: 'practice-1',
       correct: outcomes,
       helpfulness: help || null,
       trust: trust || null,
     }
-    link.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }))
-    link.download = 'aegis-practice.json'
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(link.href), 5000)
+    saveDocument('aegis-practice.json', JSON.stringify(data))
   }
   return (
     <div className="panel results practice">

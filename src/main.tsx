@@ -1,3 +1,4 @@
+import { android, saveDocument } from './deviceFiles.ts'
 import './navigationMotion'
 import { Certificate } from './Certificate.tsx'
 import { version } from '../package.json'
@@ -113,14 +114,7 @@ const pages = [
   { name: 'Safety guide', icon: BookOpen },
 ] as const
 function download(data: unknown, name: string) {
-  const a = document.createElement('a')
-  const url = URL.createObjectURL(
-    new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
-  )
-  a.href = url
-  a.download = 'aegis-' + name + '.json'
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  saveDocument('aegis-' + name + '.json', JSON.stringify(data, null, 2))
 }
 function parseSummaries(raw: string): Report[] {
   const rows = JSON.parse(raw)
@@ -546,6 +540,24 @@ function App() {
     setPage(name)
     window.scrollTo(0, 0)
   }
+  useEffect(() => {
+    if (!android) return
+    function onBack(event: Event) {
+      if (modal) {
+        document.querySelector('dialog[open]')?.dispatchEvent(new Event('cancel', { cancelable: true }))
+      } else if (busy) {
+        cancelCheck()
+      } else if (page !== 'Check') {
+        navigate('Check')
+      } else if (report) {
+        reset()
+        window.scrollTo(0, 0)
+      } else return
+      event.preventDefault()
+    }
+    window.addEventListener('aegis-back', onBack)
+    return () => window.removeEventListener('aegis-back', onBack)
+  }, [modal, busy, page, report])
   function useExample(i: number) {
     const example = examples[i]
     reset()
@@ -1109,9 +1121,9 @@ function App() {
                   <span>
                     {media ? 'Deeper media analysis' : 'Local phishing model'}
                     <small>
-                      {media
-                        ? 'Experimental · Extra files may download from this app'
-                        : 'Optional · About 80 MB on first use'}{' '}
+                      {android
+                        ? media ? 'Experimental · Included in this app' : 'Optional · Included in this app'
+                        : media ? 'Experimental · Extra files may download from this app' : 'Optional · About 80 MB on first use'}
 
                     </small>
                   </span>

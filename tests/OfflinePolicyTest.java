@@ -2,6 +2,11 @@ package local.aegis.check;
 
 public final class OfflinePolicyTest {
   public static void main(String[] args) throws java.io.IOException {
+    assert "text/plain".equals(OfflinePolicy.exportMime("aegis-recovery.txt"));
+    assert "application/json".equals(OfflinePolicy.exportMime("aegis-feedback.json"));
+    assert "application/octet-stream".equals(OfflinePolicy.exportMime("profiles.aegis"));
+    assert OfflinePolicy.exportMime("../aegis-feedback.json") == null;
+    assert OfflinePolicy.exportMime("unknown.html") == null;
     String root = OfflinePolicy.HOME;
     // Exercise the actual help destinations in the app to catch guide/policy drift.
     String guide = java.nio.file.Files.readString(java.nio.file.Path.of("src/Guides.tsx"));

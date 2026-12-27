@@ -1,3 +1,4 @@
+import { android, saveDocument } from './deviceFiles.ts'
 import { useState, useEffect, useRef } from 'react'
 import { LockKeyhole, Trash2 } from 'lucide-react'
 import { kinds, labels, signals, type Report } from './signals.ts'
@@ -305,11 +306,15 @@ export function Vault({ report, done }: { report: Report | null; done: () => voi
             <button className="secondary" onClick={lock}>
               Lock
             </button>
-            {vault.raw && (
+            {vault.raw && (android ? (
+              <button className="how" onClick={() => saveDocument('profiles.aegis', vault.raw, 'application/octet-stream')}>
+                Export encrypted backup
+              </button>
+            ) : (
               <a download="profiles.aegis" href={'data:application/octet-stream,' + vault.raw}>
                 Export encrypted backup
               </a>
-            )}
+            ))}
           </div>
         </>
       )}

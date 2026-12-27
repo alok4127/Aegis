@@ -1,3 +1,4 @@
+import { saveDocument } from './deviceFiles.ts'
 import { useEffect, useRef, useState } from 'react'
 import {
   Cloud,
@@ -322,13 +323,7 @@ export function Account({ saved, save, parse }: Props) {
             }
           : null,
       }
-      const link = document.createElement('a')
-      link.href = URL.createObjectURL(
-        new Blob([JSON.stringify(copy, null, 2)], { type: 'application/json' }),
-      )
-      link.download = 'aegis-account.json'
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(link.href), 5000)
+      saveDocument('aegis-account.json', JSON.stringify(copy, null, 2))
     })
   }
   const owner = group?.owner === id

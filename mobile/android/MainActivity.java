@@ -17,6 +17,9 @@ public final class MainActivity extends Activity {
   private Button guard;
   private static final String HOME=OfflinePolicy.HOME;
   private boolean delivered;
+  private WebMessagePort channel;
+  private byte[] pendingExport;
+  private static final int SAVE_DOCUMENT = 16;
   @Override public void onCreate(Bundle state){
     super.onCreate(state);
     LinearLayout root=new LinearLayout(this);
@@ -76,6 +79,7 @@ public final class MainActivity extends Activity {
       @Override public void onPageFinished(WebView web,String url){
         if(delivered||!HOME.equals(url)||!HOME.equals(web.getUrl()))return;
         delivered=true;
+        connectDocument(web);
         Intent intent=getIntent();
         if(!Intent.ACTION_SEND.equals(intent.getAction()))return;
         setIntent(new Intent());
@@ -93,7 +97,70 @@ public final class MainActivity extends Activity {
       finish();
       return;
     }
+    if(Build.VERSION.SDK_INT>=33){
+      getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+          android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,this::handleBack);
+    }
     view.loadUrl(HOME);
+  }
+  // A single port is transferred only to the verified, packaged main document.
+  private void connectDocument(WebView web){
+    WebMessagePort[] ports=web.createWebMessageChannel();
+    channel=ports[0];
+    channel.setWebMessageCallback(new WebMessagePort.WebMessageCallback(){
+      @Override public void onMessage(WebMessagePort port,WebMessage message){
+        if(port!=channel||isDestroyed()||!HOME.equals(web.getUrl()))return;
+        String value=message.getData();
+        if(value==null||value.length()>4_100_000)return;
+        if("back-at-root".equals(value)){
+          if(backPending)leaveScreen();
+          return;
+        }
+        if("back-handled".equals(value)){
+          backPending=false;
+          return;
+        }
+        if(pendingExport!=null)return;
+        try{
+          JSONObject request=new JSONObject(value);
+          String name=request.getString("name");
+          String mime=OfflinePolicy.exportMime(name);
+          if(mime==null)return;
+          byte[] bytes=request.getString("body").getBytes(java.nio.charset.StandardCharsets.UTF_8);
+          if(bytes.length>2_000_000)throw new IOException();
+          pendingExport=bytes;
+          Intent save=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+              .setType(mime).putExtra(Intent.EXTRA_TITLE,name);
+          startActivityForResult(save,SAVE_DOCUMENT);
+        }catch(Exception error){
+          pendingExport=null;
+          notifySave(false);
+        }
+      }
+    });
+    web.postWebMessage(new WebMessage("aegis-document",new WebMessagePort[]{ports[1]}),Uri.parse(HOME));
+  }
+  private void notifySave(boolean ok){
+    runOnUiThread(()->{
+      if(!isDestroyed())Toast.makeText(this,ok?"File saved.":"Unable to save the file. Try again.",Toast.LENGTH_SHORT).show();
+    });
+  }
+  private boolean backPending;
+  private void leaveScreen(){
+    backPending=false;
+    if(isTaskRoot())moveTaskToBack(true);
+    else finish();
+  }
+  // Android 9–12 use this callback. Android 13+ uses the dispatcher registered in onCreate.
+  @SuppressWarnings("deprecation")
+  @Override public void onBackPressed(){handleBack();}
+  private void handleBack(){
+    if(channel==null||!HOME.equals(view.getUrl())||backPending){
+      leaveScreen();
+      return;
+    }
+    backPending=true;
+    channel.postMessage(new WebMessage("back"));
   }
   private static Uri sharedUri(Intent intent){
     if(Build.VERSION.SDK_INT >= 33){
@@ -106,10 +173,14 @@ public final class MainActivity extends Activity {
   }
   private void receive(Intent intent){
     JSONObject payload=new JSONObject();
+    String reason="Unable to read this share. Select the file directly or paste the text.";
     try{
       String text=intent.getStringExtra(Intent.EXTRA_TEXT);
       if(text!=null&&text.length()<=10000)payload.put("text",text);
-      if(text!=null&&text.length()>10000)throw new IOException();
+      if(text!=null&&text.length()>10000){
+        reason="Share up to 10,000 characters at a time.";
+        throw new IOException();
+      }
       Uri uri=sharedUri(intent);
       if(uri!=null){
         if(!"content".equals(uri.getScheme()))throw new IOException();
@@ -117,12 +188,21 @@ public final class MainActivity extends Activity {
         if(mime==null||!mime.matches("(image|video|audio)/[A-Za-z0-9.+-]+"))throw new IOException();
         try(InputStream stream=getContentResolver().openInputStream(uri);ByteArrayOutputStream data=new ByteArrayOutputStream()){
           byte[] block=new byte[16384];int n;
-          while((n=stream.read(block))>0){if(data.size()+n>8*1024*1024)throw new IOException();data.write(block,0,n);}
+          while((n=stream.read(block))>0){
+            if(data.size()+n>8*1024*1024){
+              reason="Use the file picker for files over 8 MB.";
+              throw new IOException();
+            }
+            data.write(block,0,n);
+          }
           payload.put("mime",mime).put("bytes",Base64.encodeToString(data.toByteArray(),Base64.NO_WRAP));
         }
       }
       if(payload.length()==0)throw new IOException();
-    }catch(Exception e){try{payload.put("error","Unable to read share. Use the file picker for files over 8 MB.");}catch(Exception ignored){}}
+    }catch(Exception e){
+      payload.remove("text");
+      try{payload.put("error",reason);}catch(org.json.JSONException ignored){}
+    }
     // Share data is never compiled as JavaScript, even when it contains quotes or markup.
     runOnUiThread(()->{
       if(!isDestroyed()&&!isFinishing()&&HOME.equals(view.getUrl())){
@@ -151,10 +231,33 @@ public final class MainActivity extends Activity {
   }
   @Override protected void onActivityResult(int code,int result,Intent intent){
     super.onActivityResult(code,result,intent);
+    if(code==SAVE_DOCUMENT){
+      byte[] bytes=pendingExport;
+      pendingExport=null;
+      if(result!=RESULT_OK)return;
+      Uri uri=intent==null?null:intent.getData();
+      if(bytes==null||uri==null||!"content".equals(uri.getScheme())){
+        notifySave(false);
+        return;
+      }
+      new Thread(()->{
+        try(OutputStream stream=getContentResolver().openOutputStream(uri,"wt")){
+          if(stream==null)throw new IOException();
+          stream.write(bytes);
+        }catch(IOException|RuntimeException error){notifySave(false);return;}
+        notifySave(true);
+      }).start();
+      return;
+    }
     if(code==15&&picker!=null){
       Uri uri=intent!=null?intent.getData():null;
       picker.onReceiveValue(result==RESULT_OK&&uri!=null&&"content".equals(uri.getScheme())?new Uri[]{uri}:null);picker=null;
     }
   }
-  @Override protected void onDestroy(){view.destroy();super.onDestroy();}
+  @Override protected void onDestroy(){
+    pendingExport=null;
+    if(channel!=null)channel.close();
+    view.destroy();
+    super.onDestroy();
+  }
 }

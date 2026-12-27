@@ -34,5 +34,24 @@ final class OfflinePolicy {
     }
   }
 
+  // Only app-defined, local export names can open the system document picker.
+  static String exportMime(String name) {
+    if (name == null) return null;
+    switch (name) {
+      case "aegis-history.json":
+      case "aegis-feedback.json":
+      case "aegis-account.json":
+      case "aegis-practice.json":
+        return "application/json";
+      case "aegis-recovery.txt":
+      case "aegis-family-advice.txt":
+        return "text/plain";
+      case "profiles.aegis":
+        return "application/octet-stream";
+      default:
+        return null;
+    }
+  }
+
   private OfflinePolicy() {}
 }

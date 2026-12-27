@@ -327,7 +327,7 @@ export async function inspectMedia(
       if(kind==='Image'){
         const crop=document.createElement('canvas')
         crop.width=crop.height=384
-        crop.getContext('2d')!.drawImage(original,32,32,320,320,0,0,384,384)
+        crop.getContext('2d', { willReadFrequently: true })!.drawImage(original,32,32,320,320,0,0,384,384)
         frames.push(clipTensor(crop))
         try{
           const blob=await new Promise<Blob|null>(resolve=>original.toBlob(resolve,'image/jpeg',0.65))
