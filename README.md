@@ -1,5 +1,7 @@
 # Aegis 0.8.0 · local test build
 
+**Link detection limits.** In an [offline evaluation of 85,293 archived real-world links](URL-EVALUATION.md), Aegis with its bundled lists warned on 38.43% of phishing links and 0.32% of legitimate links. Many harmful sites have ordinary-looking addresses. An inconclusive result is no assurance of safety.
+
 Open the **[full local app](http://127.0.0.1:4175/)**. If the preview has stopped, double-click **Start Aegis.cmd** from this folder. It serves the built files with Node.js on this computer only. Keep the terminal open while using the app. **Aegis.html** is a smaller standalone edition that opens directly in Chrome or Edge without a server. It includes the rules, QR and basic media checks, profiles and guide. The standalone file does not contain OCR or the four neural models.
 
 ## Local recovery

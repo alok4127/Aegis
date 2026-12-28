@@ -155,6 +155,11 @@ export const signals = {
     'Unencrypted link',
     'The supplied link starts with HTTP. Do not enter private details on an unencrypted connection.',
   ],
+  urlPattern: [
+    3,
+    'Unusual link structure',
+    'The address resembles patterns in reported phishing links. Legitimate links can look similar. Aegis checked the address locally without opening the page.',
+  ],
   incentive: [
     3,
     'A benefit framed as secret or guaranteed',
@@ -219,9 +224,15 @@ export function nextSteps({ reasons: r, level }: Report) {
     )
   if (
     r.some((id) =>
-      ['listed', 'disguise', 'impersonation', 'redirect', 'destinationMismatch', 'incentive'].includes(
-        id,
-      ),
+      [
+        'listed',
+        'disguise',
+        'impersonation',
+        'redirect',
+        'destinationMismatch',
+        'incentive',
+        'urlPattern',
+      ].includes(id),
     )
   )
     steps.push('Leave the link unopened. Use the organisation’s app or a web address you already know.')

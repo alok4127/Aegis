@@ -1,4 +1,5 @@
 import { parse } from 'tldts'
+import { suspiciousStructure } from './urlRisk.ts'
 import { signals, type Kind, type Signal, type Report } from './signals.ts'
 import { listed, feedStatus, waitForLists } from './reputation.ts'
 import { inspectHeaders } from './identity.ts'
@@ -466,6 +467,17 @@ export async function analyze(
     targets.forEach(({ site }, i) => {
       review[i].listed = results.get(site.host) ?? null
       if (review[i].listed) add('listed')
+    })
+  }
+  // A learned pattern can trigger a warning, never clear one or compound the
+  // same evidence into high risk. Sender-only domains are not navigated URLs.
+  if ([...found].reduce((sum, id) => sum + signals[id][0], 0) < 3) {
+    targets.forEach(({ site, source }, i) => {
+      if (source === 'Sender' || site.info.isIp) return
+      if (suspiciousStructure(site.url, site.info.domainWithoutSuffix ?? '', site.info.subdomain ?? '')) {
+        review[i].warnings.push('urlPattern')
+        add('urlPattern')
+      }
     })
   }
   context.onReview?.(review)
