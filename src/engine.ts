@@ -474,7 +474,14 @@ export async function analyze(
   if ([...found].reduce((sum, id) => sum + signals[id][0], 0) < 3) {
     targets.forEach(({ site, source }, i) => {
       if (source === 'Sender' || site.info.isIp) return
-      if (suspiciousStructure(site.url, site.info.domainWithoutSuffix ?? '', site.info.subdomain ?? '')) {
+      if (
+        suspiciousStructure(
+          site.url,
+          site.info.domainWithoutSuffix ?? '',
+          site.info.subdomain ?? '',
+          Boolean(site.info.isIcann || site.info.isPrivate),
+        )
+      ) {
         review[i].warnings.push('urlPattern')
         add('urlPattern')
       }

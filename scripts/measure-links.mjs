@@ -1,13 +1,13 @@
 // Offline benchmark. Input files are JSON lines of [url, 0 (benign) or 1 (phishing)].
 // Never visit, log, or include these addresses in the released app.
-import { readFileSync, readdirSync, createWriteStream, writeFileSync } from 'node:fs'
-import { once } from 'node:events'
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { trainEncoder } from './fit-encoder.mjs'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { parse } from 'tldts'
 import { analyze, limit } from '../src/engine.ts'
 import { feedStatus, listed } from '../src/reputation.ts'
-import { urlFeatures, pairs, alphabet } from '../src/urlFeatures.ts'
+import { pairs, alphabet } from '../src/urlFeatures.ts'
 
 const [root, mode] = process.argv.slice(2)
 if (!root || !['train', 'dev', 'test'].includes(mode))
@@ -76,6 +76,7 @@ function* records(recordCounts = false) {
         label,
         tag,
         validation,
+        fold: parseInt(key.slice(8, 16), 16) % 3,
         augment: !validation && parseInt(id.slice(0, 8), 16) % 4 === 0,
         base: info.domainWithoutSuffix || '',
         sub: info.subdomain || '',
@@ -101,22 +102,7 @@ if (mode === 'train') {
     return Array.from(good, (v, i) => Math.round(100 * Math.log((ratio * bad[i]) / v)))
   })
   writeFileSync(join(root, 'pairs.json'), JSON.stringify(weights))
-  const csv = createWriteStream(join(root, 'features.csv'))
-  for (const { validation, url, label, base, sub, tag, augment } of records(true)) {
-    const features = urlFeatures(url, base, sub, weights)
-    if (!csv.write([+validation, label, ...features].join(',') + '\n')) await once(csv, 'drain')
-    // Path dropout for both classes counters source-specific differences in
-    // the frequency of bare addresses. Never augment validation or test rows.
-    if (augment && url.pathname !== '/') {
-      url.pathname = '/'
-      const masked = urlFeatures(url, base, sub, weights)
-      if (!csv.write([0, label, ...masked].join(',') + '\n')) await once(csv, 'drain')
-      count(tag + ' masked')
-    }
-    count(tag + (validation ? ' dev' : ' fit'))
-  }
-  csv.end()
-  await once(csv, 'finish')
+  await trainEncoder(root, records, weights, count)
 } else {
   for (const { validation, raw, tag } of records(true)) {
     if (mode === 'dev' && !validation) continue

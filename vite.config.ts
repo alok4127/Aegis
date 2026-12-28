@@ -15,7 +15,7 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             { name: 'react', test: /[\\/]node_modules[\\/](?:react|react-dom|scheduler)[\\/]/ },
-            { name: 'url-risk', test: /[\\/]src[\\/]url(?:Features\.ts|Risk\.ts|Model\.json)$/ },
+            { name: 'url-risk', test: /[\\/]src[\\/](?:lexical\.ts|url(?:Features\.ts|Risk\.ts|Model\.json|Lexical\.json))$/ },
           ],
         },
       },

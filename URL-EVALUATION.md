@@ -1,35 +1,47 @@
-# Offline URL evaluation
+# URL detection on independent links
 
-Aegis now checks the structure of links that its existing checks would leave below the warning threshold. It learned numerical patterns from example URLs. A pattern match can raise a result to **Suspicious**. It cannot clear a warning, turn an inconclusive result into a safety guarantee, or escalate an existing warning to **High risk**. The model runs on the device. It uses only the submitted address, contacts no destinations and retains no submitted text.
+**The 95% recall target was not met.** On the previously unseen sample, Aegis warned on 964 of 4,663 phishing URLs. It left 3,699 without a warning. Of 3,095 legitimate addresses, 27 produced a warning. An inconclusive result cannot establish that a link is safe.
 
-## Results on domains outside the training and development sets
+## Matched comparison
 
-Compared with commit `3589ceb` on the same 85,293 URLs. The positive class is phishing. High risk and Suspicious count as warnings. Inconclusive counts as a miss for a phishing URL and as an unflagged result for a legitimate one.
+Each row compares commit `5ff9bd5` and the updated detector on exactly the same accepted URLs. Both used the same local snapshot dated 2026-12-27. High risk and Suspicious count as warnings. All other outcomes count as no warning. The archived pages were never fetched. Labels describe the time of collection. The snapshot postdates the datasets, so these are retrospective results.
 
-| Local lists | Version | Phishing warned / 56,520 | Missed | Recall | Legitimate warned / 28,773 | False positive rate |
-| --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Disabled | Previous | 6,452 | 50,068 | 11.42% | 20 | 0.070% |
-| Disabled | Updated | 21,404 | 35,116 | 37.87% | 83 | 0.288% |
-| Bundled | Previous | 7,065 | 49,455 | 12.50% | 29 | 0.101% |
-| Bundled | Updated | 21,721 | 34,799 | 38.43% | 92 | 0.320% |
+| Dataset and role | Phishing links flagged, before → after | Recall | Legitimate links flagged, before → after | False positive rate |
+| --- | ---: | ---: | ---: | ---: |
+| PhreshPhish, original regression test | 21,721 → 30,149 of 56,520 | 38.43% → 53.34% | 92 → 62 of 28,773 | 0.320% → 0.215% |
+| PhiUSIIL, external development check | 22,942 → 26,555 of 83,607 | 27.44% → 31.76% | 247 → 218 of 120,246 | 0.205% → 0.181% |
+| Hannousse and Yahiouche, final blind test | 881 → 964 of 4,663 | 18.89% → 20.67% | 58 → 27 of 3,095 | 1.874% → 0.872% |
 
-With the bundled snapshot the change detected 14,656 additional phishing URLs and flagged 63 additional legitimate URLs. **Most phishing addresses in this set still did not trigger a warning.** An ordinary-looking address can serve harmful content. Legitimate services can use unusual domains and paths. Confirm important requests through an independent channel even if a URL has no warning.
+The rates describe three different mixes of sites and time periods. They should not be pooled into a claim about live traffic. Fewer false alarms overall does not mean every individual address kept its previous classification.
 
-These are retrospective results on a phishing-heavy sample. The bundled lists are dated 2026-12-27 and can include reports made after collection. The comparison without lists separates the model's contribution from that time difference. Neither run estimates the likelihood that a particular visitor will encounter a scam. Aegis does not infer the present status of these archived pages.
+## What changed
+
+Aegis combines existing structural features with learned weights for overlapping sequences of three to five characters. The client handles hostnames and paths separately, ignores query and fragment contents in the learned features, and retains the existing checks for disguised destinations, domain-list matches and redirects. The learned signal operates only below the existing warning threshold. It cannot downgrade those warnings. Unknown suffixes retain the previous structure-only check. Weights are numeric, with no test address lookup or site-specific exceptions.
+
+The fitting pipeline uses three folds grouped by registered domain for the character encoder. Each training row gets predictions from an encoder that did not fit that domain. A final encoder uses all fitting domains. The second stage fits decision trees to these numerical features. Only the PhreshPhish training partition was used to fit the model. The development partition consists of separate domains from that same training corpus.
+
+The first candidate raised false alarms on PhiUSIIL from 247 to 716. All legitimate URLs there were homepages. The updated model uses a separate, stricter threshold for bare addresses calibrated on the homepages of 23,275 distinct legitimate development hosts. Both thresholds use the 99.93rd percentile of their respective legitimate development scores. We treated PhiUSIIL as development evidence from that point onward. The final model and thresholds were fixed before evaluating the third source.
+
+For context, setting the new tree score threshold for 95% recall on the development split alone flagged 3,811 of 54,262 legitimate examples. That threshold was rejected. URLs alone can be uninformative about the content being served, particularly on compromised legitimate sites.
 
 ## Data and exclusions
 
-Source [PhreshPhish by Dalton et al.](https://huggingface.co/datasets/phreshphish/phreshphish/tree/eca603e0ecd4f698f8d4d226c088659e72681239) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [model attribution](MODEL-NOTICES.md). Only the URL and class columns were used. This custom domain-separated URL evaluation differs from the authors' HTML benchmark.
+1. [PhreshPhish, Dalton et al.](https://huggingface.co/datasets/phreshphish/phreshphish/tree/eca603e0ecd4f698f8d4d226c088659e72681239) supplied the training data and original regression set. For the original domain split, exclusions and label mapping see the [previous report](https://github.com/alok4127/Aegis/blob/5ff9bd503db4eb161a0b1d252fbfa8f1e5ac99bf/URL-EVALUATION.md) and [attribution](MODEL-NOTICES.md).
+2. [PhiUSIIL, Prasad and Chandra](https://archive.ics.uci.edu/dataset/967/phiusiil%2Bphishing%2Burl%2Bwebsite%2Bdataset) supplied 235,795 rows. We excluded 31,136 URLs from domains in the earlier corpus, 762 duplicates and 44 parser rejections. Source label 0 means phishing. Archive SHA-256 `0a639fd03aea6308c5b1c10c92aa23c2ce1505447a9137271865cd0badc9a59a`.
+3. [Web page phishing detection, Hannousse and Yahiouche, version 3](https://data.mendeley.com/datasets/c2gw7fy2j4/3) supplied 11,430 rows from the [CSV mirror](https://github.com/mashmail/phishing-detection-ml/tree/main/data/raw). We excluded 3,656 URLs sharing domains with either previous corpus, eight duplicates and eight parser rejections. Source status phishing means positive. CSV SHA-256 `2297a707f98def73445d4a2882dbadd6f490b9c82743ee284b8d013836fcf22f`.
 
-- The 498,255 training records yielded 403,206 fitting URLs and 90,843 development URLs after excluding 4,191 unsupported inputs and 15 duplicate addresses. The split assigns entire registered domains using a deterministic hash. The domain parser includes private suffixes. A domain from either partition is excluded from the final test.
-- Of 168,060 test records, 81,054 shared a training or development domain. Another 1,552 were unsupported, one was a duplicate and 160 were rejected by the input parser (158 phishing, two legitimate). The table only measures links accepted by both versions.
-- The model uses lengths, character distributions and aggregate character-pair statistics. Random-looking and hyphenated hostnames can produce false alarms. Training includes deterministic path masking on a subset of both classes. The protocol, optional www prefix, port, query and fragment are excluded from learned features after routine links triggered excessive alerts during development. Existing transport and nested-URL rules still operate independently.
-- The threshold was chosen from the 99.8th percentile of scores on legitimate development addresses before testing. It is a decision threshold, not a calibrated probability. Development results and the [synthetic regression set](EVALUATION.md) are separate from the results above.
+## Reproduce offline
 
-## Reproduce locally
+Use a private directory outside the repository. Keep each URL as inert text. Prepare each PhreshPhish shard as `train-NNN.ndjson` or `test-NNN.ndjson` in source row order. Convert the two external files separately to `uci.ndjson` and `blind.ndjson`. Each line is a JSON array containing the URL string and an integer (1 for phishing and 0 for benign). Keep raw data out of Git. No app credentials, site navigation or API calls are needed.
 
-Use a private directory **outside this repository**. Keep input URLs as inert text. Do not browse them, run downloaded code or publish raw files. For each corresponding Parquet shard of the pinned dataset, write a UTF-8 file named `train-NNN.ndjson` or `test-NNN.ndjson` in source row order. Each line is a JSON pair of the URL string and integer class (1 for phish, 0 for benign). Use all 56 training and 21 test shards.
+With Node 24 and installed dependencies, run the following commands. The last positional file excludes previously observed domains. Include private suffixes when resolving registered domains. The bundled snapshot must still be current for list-enabled measurements.
 
-Run `node scripts/measure-links.mjs DATA_DIR test` with Node 24. Add `--lists` to use an available bundled snapshot. This option fails when the snapshot has expired. For the previous version use the same runner and feature helper with the engine and signals from `3589ceb`. The script logs aggregate counts only.
+```sh
+node scripts/measure-links.mjs DATA_DIR test --lists
+node scripts/measure-external.mjs DATA_DIR uci.ndjson
+node scripts/measure-external.mjs DATA_DIR blind.ndjson uci.ndjson
+```
 
-To retrain in a disposable checkout run `node scripts/measure-links.mjs DATA_DIR train` and then `python scripts/train-links.py DATA_DIR` with Python 3.12, NumPy 2.5.5 and scikit-learn 1.10.0. The training command replaces `src/urlModel.json`. It does not consume test rows. Review `node scripts/measure-links.mjs DATA_DIR dev`, run the regression suite, and use a fresh independent set for future tuning. The shipped app needs no Python runtime or external model service.
+For the previous release run the same external harness against `5ff9bd5`. For comparisons without lists omit `--lists` on the first command and add `--offline-rules` to the other two. Never change the system clock to revive expired data.
+
+To reproduce training in a disposable checkout, use Python 3.12, NumPy 2.5.5 and scikit-learn 1.10.0. Run `node scripts/measure-links.mjs DATA_DIR train`, `python scripts/train-links.py DATA_DIR`, then `node scripts/calibrate-roots.mjs DATA_DIR`. These replace `src/urlLexical.json` and keep the original structural model intact. Verify with the development split and regression suite. Future tuning requires a new independent test set.
