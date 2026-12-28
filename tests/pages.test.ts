@@ -58,3 +58,13 @@ test('page analysis preserves list and explicit reference warnings and does not 
   const msg = await analyze('Message', 'See you at the library', offline, { pageSource: saved })
   assert.ok(!msg.reasons.includes('pagePattern'))
 })
+test('legacy and modern script links both count as inert anchors', () => {
+  const extract = (scheme: string) =>
+    pageFeatures(
+      '<html><a href="' + scheme + ':void(0)">Help</a></html>',
+      'example.org',
+      pageModel.terms,
+    )
+  assert.deepEqual(extract('VBScript'), extract('JavaScript'))
+  assert.notDeepEqual(extract('https'), extract('JavaScript'))
+})

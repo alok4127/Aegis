@@ -76,7 +76,7 @@ try {
   await p.getByText('New warning lists applied.').waitFor()
   await p.reload()
   await click('Link')
-  await p.locator('textarea').fill(domain)
+  await p.getByRole('textbox', {name: 'Link to check', exact: true}).fill(domain)
   await click('Run check')
   await p.getByText('Domain on a warning list', { exact: true }).waitFor()
   await click('Open navigation')

@@ -134,7 +134,9 @@ export function pageFeatures(
     const ref = (attr.get('action') || attr.get('href') || attr.get('src') || '').trim()
     if (name === 'form' && ref) action++
     if (name === 'a') {
-      if (!ref || ref.startsWith('#') || ref.startsWith('javascript:')) blank++
+      // Count non-navigating anchors. No destination is loaded or rendered.
+      if (!ref || ref.startsWith('#') || ref.startsWith('javascript:') || ref.startsWith('vbscript:'))
+        blank++
       else links.add(ref)
     }
     if (!ref) continue
