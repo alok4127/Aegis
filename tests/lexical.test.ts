@@ -48,7 +48,8 @@ test('benign examples stay unflagged and model output does not disclose link det
   for (const path of ['/', '/about', '/library/books?q=privacy', '/help#settings']) {
     const result = await analyze('Link', 'https://example.org' + path, async () => false)
     assert.equal(result.level, 'verify')
-    assert.ok(!JSON.stringify(result).includes('example.org'))
+    // Check the whole serialized report for leaked input, including mixed case.
+    assert.doesNotMatch(JSON.stringify(result), /example\.org|q=privacy|#settings/i)
   }
   assert.equal(suspiciousStructure(new URL('https://example.org'), 'example', '', true), false)
 })
