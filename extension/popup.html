@@ -76,11 +76,14 @@
     <button id="refresh">Check current website</button>
   </section>
   <details>
-    <summary>Inspect sign-in and payment forms</summary>
+    <summary>Inspect page content and forms</summary>
     <p>Once per click, Guard checks the top page’s field types and form destinations locally. It skips field values, embedded frames and page text.</p>
     <button id="inspect">Inspect forms once</button>
     <p id="forms" role="status"></p>
-    <button id="revoke" hidden>Remove form permission</button>
+    <p>For a separate page check, Guard analyses the address, top-level page structure and text locally once. It skips field values and editable regions. Only numbers return to Guard.</p>
+    <button id="inspect-page">Check this page once</button>
+    <p id="page-result" role="status"></p>
+    <button id="revoke" hidden>Remove inspection permission</button>
   </details>
   <label><input type="checkbox" id="toggle" />Automatic warnings</label>
   <div id="state"></div>

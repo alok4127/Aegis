@@ -10,6 +10,8 @@ import {
   override,
 } from './reputation.ts'
 const consent = 'aegis.listChecks.v1'
+const frequent = 'aegis.sixHourChecks.v1'
+let sixHours = false
 const listeners = new Set<() => void>()
 let revision = 0
 let pending: ReturnType<typeof validateSnapshot> | undefined
@@ -33,7 +35,11 @@ export function useUpdates() {
 function record(enabled: boolean, last = 0) {
   try {
     if (enabled) localStorage.setItem(consent, String(last))
-    else localStorage.removeItem(consent)
+    else {
+      localStorage.removeItem(consent)
+      sixHours = false
+      localStorage.removeItem(frequent)
+    }
     daily = enabled
   } catch {
     notice = 'Browser storage is unavailable. The preference could not be changed.'
@@ -89,7 +95,9 @@ export async function initializeLists() {
     try {
       const value = localStorage.getItem(consent)
       daily = value !== null
-      if (daily && !busy && Date.now() - Number(value) >= 86400000) void check()
+      sixHours = daily && localStorage.getItem(frequent) === 'yes'
+      const period = (sixHours ? 6 : 24) * 3600000
+      if (daily && !busy && !pending && Date.now() - Number(value) >= period) void check()
     } catch {
       /* No automatic retrieval without saved consent. */
     }
@@ -125,8 +133,29 @@ export function WarningUpdates() {
             if (on && daily) void check()
           }}
         />
-        Check daily while Aegis is open. Ask before applying.
+        Check for updates while Aegis is open. Ask before applying.
       </label>
+      {daily && (
+        <label className="auto-update">
+          <input
+            type="checkbox"
+            checked={sixHours}
+            disabled={busy}
+            onChange={(e) => {
+              try {
+                const on = e.target.checked
+                if (on) localStorage.setItem(frequent, 'yes')
+                else localStorage.removeItem(frequent)
+                sixHours = on
+              } catch {
+                notice = 'Could not change the update schedule.'
+              }
+              update()
+            }}
+          />
+          Check every six hours instead of daily
+        </label>
+      )}
       <div className="resultActions">
         <button className="secondary" disabled={busy} onClick={() => void check()}>
           Check for updates

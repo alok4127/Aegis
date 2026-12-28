@@ -371,7 +371,8 @@ export function Guard({ account }: { account?: () => void }) {
             and the browser’s connection status and certificate fingerprints on supported Chrome versions.
             This requests access to HTTP and HTTPS sites. Some redirects can still be missed. You can separately inspect sign-in and payment forms once
             on the current tab. Guard reads field types and form destinations without reading what you
-            typed. Revoke this permission in the popup.
+            typed. The separate page check reads the top page’s structure and text locally, once per click.
+            Revoke inspection permission in the popup.
           </p>
           {enhanced && location.hostname !== 'android.aegis.invalid' && (
             <a href="/Aegis-Guard.zip" download>

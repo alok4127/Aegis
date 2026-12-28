@@ -1,5 +1,6 @@
 import { android, saveDocument } from './deviceFiles.ts'
 import './navigationMotion'
+import { PageSource } from './PageSource.tsx'
 import { Certificate } from './Certificate.tsx'
 import { version } from '../package.json'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -420,6 +421,7 @@ function App() {
   const [modal, setModal] = useState<Modal | null>(null)
   const [kind, setKind] = useState<Kind>('Message')
   const [draft, setDraft] = useState('')
+  const [pageSource, setPageSource] = useState('')
   const exercise = examples.find(item => item.text === draft && item.kind === kind)
   const [clue, setClue] = useState<string>('')
   const clueIndex = exercise ? Math.max(0,exercise.clues.findIndex(([,part])=>part===clue)) : 0
@@ -446,6 +448,7 @@ function App() {
   const [listening, setListening] = useState(false)
   const speechInput = useRef<HTMLTextAreaElement>(null)
   function setFile(next: File | null) {
+    setPageSource('')
     requestFile.current++
     setValidating(false)
     assignFile(next)
@@ -611,6 +614,7 @@ function App() {
       if (token !== generation.current) return
       if (!text) throw Error()
       if(text.length>limit)throw Error('too long')
+      setPageSource('')
       setDraft(text)
       setError('')
     } catch (e) {
@@ -706,6 +710,13 @@ function App() {
       const result = await analyze(kind, body, undefined, {
         expected,
         sender: observed,
+        pageSource: kind === 'Link' ? pageSource : undefined,
+        onPage: (checked) => {
+          if (kind !== 'Link' || !pageSource) return
+          findings.push(checked
+            ? 'Saved page content analysed locally with the supplied address. Scripts were not run. Confirm the source belongs to this address.'
+            : 'Page analysis unavailable for this source or address. Only the link was checked.')
+        },
         model,
         onReview: (items) => {
           domains = items
@@ -1100,6 +1111,7 @@ function App() {
                   readOnly={busy}
                   onChange={(e) => {
                     generation.current++
+                    setPageSource('')
                     setDraft(e.target.value)
                     setError('')
                   }}
@@ -1167,6 +1179,7 @@ function App() {
                   }}>{label}</button>)}
                 <p aria-live="polite">{exercise.clues.find(([,fragment])=>fragment===clue)?.[2] ?? 'Select a clue to highlight it in the example.'}</p>
               </div>}
+              {kind === 'Link' && <PageSource key={'source-'+fileId} source={pageSource} busy={busy} onChange={setPageSource} />}
               {kind === 'Link' && <Certificate key={fileId} address={draft} />}
               {canDeep && (
                 <label className="deep">

@@ -17,6 +17,7 @@ test('invalid lists never replace local data and failed builds restore the worki
   for (const request of [
     supply('short.example'),
     supply(rows, 8 * 86400000),
+    supply(rows, 25 * 3600000),
     supply(rows, -2 * 3600000),
   ]) {
     await assert.rejects(refresh({ directory, target, request }))

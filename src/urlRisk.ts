@@ -9,7 +9,7 @@ if (coefficients.length !== bins) throw Error('Invalid URL feature table')
 type Tree = number | [number, number, Tree, Tree]
 type Detector = { trees: unknown[]; intercept: number; cutoff: number }
 
-function score(detector: Detector, values: number[]) {
+export function score(detector: Detector, values: number[]) {
   let margin = detector.intercept
   for (let node of detector.trees as Tree[]) {
     while (typeof node !== 'number') {

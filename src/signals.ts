@@ -155,6 +155,11 @@ export const signals = {
     'Unencrypted link',
     'The supplied link starts with HTTP. Do not enter private details on an unencrypted connection.',
   ],
+  pagePattern: [
+    3,
+    'Suspicious page and address pattern',
+    'The supplied page structure, wording and address together resemble phishing examples. This is an estimate. Verify the site independently before sharing information.',
+  ],
   urlPattern: [
     3,
     'Unusual link structure',
@@ -232,6 +237,7 @@ export function nextSteps({ reasons: r, level }: Report) {
         'destinationMismatch',
         'incentive',
         'urlPattern',
+        'pagePattern',
       ].includes(id),
     )
   )

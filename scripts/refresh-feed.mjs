@@ -10,11 +10,11 @@ import { getDomain } from 'tldts'
 import { domainToASCII } from 'node:url'
 
 async function getFeed(url, request) {
-  const res = await request(url, { redirect: 'error', signal: AbortSignal.timeout(30000) })
+  const res = await request(url, { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(30000) })
   if (!res.ok) throw new Error(new URL(url).host + ' returned ' + res.status)
   const date = new Date(res.headers.get('last-modified') || res.headers.get('date') || '')
   const age = Date.now() - date.getTime()
-  if (!(age >= -3600000 && age < 7 * 86400000)) throw new Error('Unexpected feed timestamp: ' + date)
+  if (!(age >= -3600000 && age < 86400000)) throw new Error('Unexpected feed timestamp: ' + date)
   const chunks = []
   let total = 0
   for await (const chunk of res.body) {

@@ -826,3 +826,7 @@ select {
     transition: none !important;
   }
 }
+.page-source {margin: .85rem 0; font-size: .93rem}
+.page-source summary {cursor: pointer; font-weight: 600; padding: .45rem 0}
+.page-source p {line-height: 1.5; margin: .5rem 0}
+.page-source textarea {width: 100%; display: block; font: inherit; padding: .8rem; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: .6rem; resize: vertical}

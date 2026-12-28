@@ -1,4 +1,5 @@
 import { parse } from 'tldts'
+import { pageDecision } from './pageRisk.ts'
 import { suspiciousStructure } from './urlRisk.ts'
 import { signals, type Kind, type Signal, type Report } from './signals.ts'
 import { listed, feedStatus, waitForLists } from './reputation.ts'
@@ -333,6 +334,8 @@ export async function analyze(
     expected?: string
     sender?: string
     model?: boolean
+    pageSource?: string
+    onPage?: (checked: boolean) => void
     onReview?: (items: Destination[]) => void
   } = {},
 ): Promise<Report> {
@@ -469,11 +472,22 @@ export async function analyze(
       if (review[i].listed) add('listed')
     })
   }
-  // A learned pattern can trigger a warning, never clear one or compound the
-  // same evidence into high risk. Sender-only domains are not navigated URLs.
+  const page = kind === 'Link' && context.pageSource?.trim()
+    ? pageDecision(sites[0].url, context.pageSource)
+    : null
+  context.onPage?.(page !== null)
+  // Preserve rule and list warnings. For the primary address with usable HTML,
+  // score URL and page evidence jointly, never as independent votes.
   if ([...found].reduce((sum, id) => sum + signals[id][0], 0) < 3) {
     targets.forEach(({ site, source }, i) => {
       if (source === 'Sender' || site.info.isIp) return
+      if (i === 0 && page !== null) {
+        if (page) {
+          review[i].warnings.push('pagePattern')
+          add('pagePattern')
+        }
+        return
+      }
       if (
         suspiciousStructure(
           site.url,

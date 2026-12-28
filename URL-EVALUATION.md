@@ -1,4 +1,6 @@
-# URL detection on independent links
+# Earlier URL detection on independent links
+
+See the [updated page and URL evaluation](PAGE-EVALUATION.md) for the newer snapshot and content model.
 
 **The 95% recall target was not met.** On the previously unseen sample, Aegis warned on 964 of 4,663 phishing URLs. It left 3,699 without a warning. Of 3,095 legitimate addresses, 27 produced a warning. An inconclusive result cannot establish that a link is safe.
 

@@ -1,3 +1,7 @@
+import pageModel from '../src/pageModel.json' with { type: 'json' }
+import { pageFeatures } from '../src/pageFeatures.ts'
+import { pageDecision } from '../src/pageRisk.ts'
+import { getDomain } from 'tldts'
 import { analyze } from '../src/engine.ts'
 import { labels, signals, nextSteps, type Report } from '../src/signals.ts'
 import { feedStatus } from '../src/reputation.ts'
@@ -141,6 +145,7 @@ void permissionState()
 revoke.onclick = async () => {
   await chrome.permissions.remove(permission)
   output.textContent = ''
+  get('page-result').textContent = ''
   await permissionState()
 }
 get('inspect').onclick = async () => {
@@ -175,5 +180,37 @@ get('inspect').onclick = async () => {
       .join(' ')
   } catch {
     output.textContent = 'Inspection unavailable. Open Guard on a regular website and try again.'
+  }
+}
+get('inspect-page').onclick = async () => {
+  const result = get('page-result')
+  result.className = ''
+  result.textContent = 'Checking this page…'
+  try {
+    if (!(await chrome.permissions.request(permission))) {
+      result.textContent = 'Permission declined. No inspection ran.'
+      return
+    }
+    await permissionState()
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+    if (!tab.id || !tab.url || tab.url.length > 10000 || !/^https?:/.test(tab.url)) throw Error()
+    const url = new URL(tab.url)
+    const domain = getDomain(url.hostname, {allowPrivateDomains:true})
+    if (!domain) throw Error()
+    const [frame] = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: pageFeatures,
+      args: [null, domain, pageModel.terms],
+    })
+    const current = await chrome.tabs.get(tab.id)
+    if (!current.active || tab.url !== current.url || !frame.result) throw Error()
+    const warning = pageDecision(url, frame.result)
+    if (warning === null) throw Error()
+    result.className = warning ? 'suspicious' : ''
+    result.textContent = warning
+      ? 'Suspicious page and address pattern. Stop before entering personal information.'
+      : 'Page check inconclusive. Keep any address or form warnings in mind. This cannot confirm safety.'
+  } catch {
+    result.textContent = 'Unable to inspect this page. Existing address warnings still apply.'
   }
 }

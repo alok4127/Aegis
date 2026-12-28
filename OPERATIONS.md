@@ -19,7 +19,7 @@ Acceptance checks cover input deletion, privacy of storage and network requests,
 
 ## Warning list maintenance
 
-In the full loopback edition choose Guard, then Warning list updates. Retrieve the public sources, compare dates and counts and approve the browser snapshot explicitly. The server reuses results for five minutes. The optional daily setting checks at startup and periodically while the app remains open. Closing the app ends that process. Restore bundled lists to undo the browser update. Reload other tabs after switching. Manual project rebuilds are still required to update distributions and the extension.
+In the full loopback edition choose Guard, then Warning list updates. Retrieve the public sources, compare dates and counts and approve the browser snapshot explicitly. The server reuses results for five minutes. Scheduled checks default to daily once enabled. Users can opt into a six-hour interval. Retrieval runs at startup and then checks hourly whether the selected interval has elapsed. A pending review pauses scheduled retrieval. Both sources must be less than 24 hours old for a new download. Previously installed lists still expire after seven days. Closing the app ends that process. Restore bundled lists to undo the browser update. Reload other tabs after switching. Manual project rebuilds are still required to update distributions and the extension.
 
 ## Controlled staging
 
