@@ -1117,7 +1117,8 @@ function App() {
                           setDraft('')
                           setError('')
                         } else reset()
-                        focus()
+                        // The editor stays mounted. A delayed focus can steal the next keystroke.
+                        input.current?.focus()
                       }}
                     >
                       <X size={15} />
