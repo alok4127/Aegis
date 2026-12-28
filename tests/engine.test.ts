@@ -103,3 +103,59 @@ test('request to enable active content is flagged without opening a file', async
   assert.ok(result.reasons.includes('macros'))
   assert.equal(result.level, 'high')
 })
+test('a concealed or guaranteed benefit in a landing path warrants independent verification', async () => {
+  for (const path of [
+    'campaign/hidden-bonus/',
+    'Confidential_Gift',
+    'redeem-your-guaranteed-cash-reward',
+    'claimSecretPrize',
+    'guaranteed%2520returns',
+    'unlock%2Dhidden%2Dpayout',
+  ]) {
+    const result = await analyze('Link', 'https://promo.example/' + path, async () => false)
+    assert.equal(result.level, 'suspicious', path)
+    assert.deepEqual(result.reasons, ['incentive'], path)
+    assert.ok(nextSteps(result).some((step) => step.includes('unopened')))
+  }
+})
+test('ordinary promotions and unrelated URL text do not count as promised benefits', async () => {
+  for (const path of [
+    'offers',
+    'weekly-offer',
+    'exclusive-discount',
+    'private-sale',
+    'reward-program',
+    'confidential',
+    'secrets',
+    'guaranteed-delivery',
+    'hidden-fields',
+    'secretary-bonus',
+    'secret/offer',
+    'secret?item=reward',
+    'search?q=guaranteed+reward',
+    'how-to-spot-a-hidden-bonus',
+    'hidden-bonus/prevention',
+    'confidentiality-offer',
+    'deals#guaranteed-prize',
+    'guides/%ZZ-secret',
+    'rewards?token=secret',
+  ]) {
+    const result = await analyze('Link', 'https://shop.example/' + path, async () => false)
+    assert.equal(result.level, 'verify', path)
+    assert.deepEqual(result.reasons, [], path)
+  }
+})
+test('link clues stay local, apply to embedded links and score once across repeated URLs', async () => {
+  const url = 'https://store.example/hidden-prize?token=PRIVATE-987'
+  const result = await analyze('Message', 'See ' + url + ' and ' + url, async () => false)
+  assert.equal(result.level, 'suspicious')
+  assert.deepEqual(result.reasons, ['incentive'])
+  assert.ok(!JSON.stringify(result).includes('PRIVATE-987'))
+  const nested = await analyze(
+    'Link',
+    'https://redirect.example/?url=' + encodeURIComponent(url),
+    async () => false,
+  )
+  assert.ok(nested.reasons.includes('incentive'))
+  assert.ok(nested.reasons.includes('redirect'))
+})

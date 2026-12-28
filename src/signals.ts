@@ -155,6 +155,11 @@ export const signals = {
     'Unencrypted link',
     'The supplied link starts with HTTP. Do not enter private details on an unencrypted connection.',
   ],
+  incentive: [
+    3,
+    'A benefit framed as secret or guaranteed',
+    'The link uses secrecy or a guarantee to promote a benefit. This can be a sales tactic or a scam. Check the offer independently.',
+  ],
   lure: [
     3,
     'Sensitive words in the domain',
@@ -176,10 +181,7 @@ export type Signal = keyof typeof signals
 export const labels = {
   high: ['High risk', 'Stop here. Avoid replying, opening links or sending anything.'],
   suspicious: ['Suspicious', 'Pause and verify the request before taking any action.'],
-  verify: [
-    'Inconclusive',
-    'There is too little evidence to trust the source. Check it independently.',
-  ],
+  verify: ['Inconclusive', 'There is too little evidence to trust the source. Check it independently.'],
   low: [
     'No warning signs detected',
     'These checks found no major warning signs. This does not guarantee safety.',
@@ -217,7 +219,9 @@ export function nextSteps({ reasons: r, level }: Report) {
     )
   if (
     r.some((id) =>
-      ['listed', 'disguise', 'impersonation', 'redirect', 'destinationMismatch'].includes(id),
+      ['listed', 'disguise', 'impersonation', 'redirect', 'destinationMismatch', 'incentive'].includes(
+        id,
+      ),
     )
   )
     steps.push('Leave the link unopened. Use the organisation’s app or a web address you already know.')

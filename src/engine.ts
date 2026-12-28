@@ -67,8 +67,7 @@ export type Destination = {
 }
 
 // Decode only text already in the submitted URL. Never contact a destination.
-function embedded({ url }: Site) {
-  let value = url.pathname + url.search + url.hash
+function decodeLocal(value: string) {
   for (let pass = 0; pass < 3; pass++) {
     const decoded = value.replace(/%([2-7][0-9a-f])/gi, (_, hex) =>
       String.fromCharCode(parseInt(hex, 16)),
@@ -76,6 +75,28 @@ function embedded({ url }: Site) {
     if (decoded === value) break
     value = decoded
   }
+  return value
+}
+
+// Only consider a self-contained pitch in the final path segment. Never combine
+// unrelated folders, query values, fragments or text from another destination.
+function offersIncentive(pathname: string) {
+  const slug = pathname.split('/').filter(Boolean).at(-1)
+  if (!slug) return false
+  const phrase = decodeLocal(slug)
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .replace(/[-_+ ]+/g, ' ')
+    .trim()
+  // A promotion alone is weak evidence. Require both a manipulative qualifier
+  // and a benefit, optionally introduced by a call to action.
+  return /^(?:(?:claim|unlock|redeem|get|collect) (?:your )?)?(?:secret|hidden|confidential|guaranteed) (?:cash )?(?:offers?|prizes?|rewards?|gifts?|bonus|bonuses|payouts?|refunds?|returns?|profits?|winnings)$/.test(
+    phrase,
+  )
+}
+
+function embedded({ url }: Site) {
+  const value = decodeLocal(url.pathname + url.search + url.hash)
   const nested: Site[] = []
   for (const m of value.matchAll(/https?:\/\/|[?&=#]\/\//gi)) {
     const raw = value.slice(m.index).split(/[\s"'<>\\&#]/, 1)[0]
@@ -98,6 +119,7 @@ function senderHeader(body: string, key: 'from' | 'reply-to') {
 function checkSite({ url, host, info, raw }: Site, add: (id: Signal) => void) {
   if (url.username || url.password) add('disguise')
   if (info.isIp) add('numeric')
+  if (offersIncentive(url.pathname)) add('incentive')
   if (/^http:\/\//i.test(raw)) add('http')
   if (host.includes('xn--')) add('unicode')
   if (shorteners.has(host.replace(/^www\./, ''))) add('short')

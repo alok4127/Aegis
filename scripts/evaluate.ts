@@ -84,6 +84,7 @@ const report = [
   '',
   '## Errors',
   '',
+  ...(rows.some((r) => r.flag !== r.risk) ? [] : ['No misclassifications in this development set.']),
   ...rows
     .filter((r) => r.flag !== r.risk)
     .map(
