@@ -118,7 +118,7 @@ export function WarningUpdates() {
         the server’s network address. Your submissions and browsing history stay here.
       </p>
       <p>
-        {override ? 'Browser update' : 'Bundled snapshot'} · {feedCount.toLocaleString()} entries.
+        {override ? 'Browser update' : 'Bundled snapshot'} with {feedCount.toLocaleString()} entries.
         Changes apply to this browser. Other open tabs need a reload. Use the project updater for the
         extension and native builds.
       </p>
@@ -181,7 +181,7 @@ export function WarningUpdates() {
         <div className="review-box">
           {pending.sources.map((s) => (
             <p key={s.name}>
-              <strong>{s.name}</strong> · {new Date(s.date).toLocaleString()} ·{' '}
+              <strong>{s.name}</strong> from {new Date(s.date).toLocaleString()},{' '}
               {currentSources.find((old) => old.name === s.name)?.count.toLocaleString()} →{' '}
               {s.count.toLocaleString()} entries
             </p>

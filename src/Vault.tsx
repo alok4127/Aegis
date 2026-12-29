@@ -178,7 +178,7 @@ export function Vault({ report, done }: { report: Report | null; done: () => voi
     >
       <summary>
         <LockKeyhole size={17} /> Private trust profiles{' '}
-        {report ? '· Add ' + report.kind + ' check' : ''}
+        {report ? ' / Add ' + report.kind + ' check' : ''}
       </summary>
       <p>
         Group your own checks by a nickname. Verification records what you confirmed independently. No
@@ -193,7 +193,7 @@ export function Vault({ report, done }: { report: Report | null; done: () => voi
               autoComplete="off"
               value={pass}
               onChange={(e) => setPass(e.target.value)}
-              placeholder="12+ characters · no recovery"
+              placeholder="12+ characters, no recovery"
             />
           </label>
           {!exists && (
@@ -283,9 +283,9 @@ export function Vault({ report, done }: { report: Report | null; done: () => voi
                   e.alias === name && (
                     <div key={i} className="spread">
                       <div>
-                        {e.kind} · {labels[e.level][0]} · {e.verified ? 'Verified by you' : 'Unverified'}
+                        {e.kind}, {labels[e.level][0]}, {e.verified ? 'Verified by you' : 'Unverified'}
                         <small>
-                          {new Date(e.date).toLocaleDateString()} ·{' '}
+                          {new Date(e.date).toLocaleDateString()},{' '}
                           {e.reasons.map((s) => signals[s][1]).join(', ') || 'No matched rules'}
                         </small>
                       </div>

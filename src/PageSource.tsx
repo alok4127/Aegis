@@ -12,7 +12,7 @@ export function PageSource({
   const help = useId()
   return (
     <details className="page-source">
-      <summary>Check saved page content{source ? ' · attached' : ' (optional)'}</summary>
+      <summary>Check saved page content{source ? ' (attached)' : ' (optional)'}</summary>
       <p id={help}>
         Paste HTML you already have for this address. Don’t open a suspicious link to collect it. Aegis
         reads up to 262,144 characters locally without loading the page. Remove personal or private

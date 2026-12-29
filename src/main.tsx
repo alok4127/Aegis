@@ -6,15 +6,12 @@ import { version } from '../package.json'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  ArrowRight,
-  ArrowUpRight,
   CircleUserRound,
   BookOpen,
   Check,
   Clipboard,
   Download,
   Upload,
-  Gift,
   History,
   Info,
   Landmark,
@@ -25,7 +22,6 @@ import {
   MessageSquare,
   Moon,
   Menu,
-  Package,
   RotateCcw,
   ScanLine,
   Sun,
@@ -72,7 +68,7 @@ const extraModes = [
 const examples = [
   {
     kind: 'Message',
-    icon: Landmark,
+    prompt: 'A bank asks for your OTP',
     title: 'Bank alert',
     clues: [['Time pressure', 'within 2 hours', 'A short deadline gives you less time to check the sender.'],
             ['Secret code', 'enter your OTP', 'Never share a one-time code in response to a message.']],
@@ -80,7 +76,7 @@ const examples = [
   },
   {
     kind: 'Email',
-    icon: Package,
+    prompt: 'A courier asks for ₹25',
     title: 'Delivery notice',
     clues: [['Reply address', 'agent@billing.example', 'The reply address uses a different domain from the sender.'],
             ['Payment request', '₹25', 'Check the charge in the courier’s official app before paying.']],
@@ -88,7 +84,7 @@ const examples = [
   },
   {
     kind: 'Link',
-    icon: Gift,
+    prompt: 'A retailer’s name looks different',
     title: 'Prize giveaway',
     clues: [['Lookalike name', 'amaz0n', 'A zero replaces the letter o in the domain.'],
             ['Prize claim', 'claim-prize', 'An unexpected reward is a reason to verify the sender independently.']],
@@ -188,7 +184,7 @@ function HistoryRestore({ saved, save }: { saved: Report[]; save: (rows: Report[
       {pending.length ? (
         <>
           <p role="status">
-            {additions.length} new · {pending.length - additions.length} already saved. Existing checks
+            {additions.length} new, {pending.length - additions.length} already saved. Existing checks
             will stay as they are. Only restore exports you trust.
           </p>
           <div className="resultActions">
@@ -418,6 +414,21 @@ function App() {
   const sidebarLabel = compact ? 'Expand sidebar' : 'Collapse sidebar'
   const [theme, setTheme] = useState<Theme>(getTheme)
   const [page, setPage] = useState<Page>('Check')
+  const previousPage = useRef(page)
+  useEffect(() => {
+    document.title = page === 'Check' ? 'Aegis • Personal scam checker' : page + ' | Aegis'
+    if (previousPage.current === page) return
+    previousPage.current = page
+    const frame = requestAnimationFrame(() => {
+      if (document.querySelector('dialog[open]')) return
+      const target = document.querySelector<HTMLElement>('main h1')
+      if (target) {
+        target.tabIndex = -1
+        target.focus({ preventScroll: true })
+      }
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [page])
   const [modal, setModal] = useState<Modal | null>(null)
   const [kind, setKind] = useState<Kind>('Message')
   const [draft, setDraft] = useState('')
@@ -696,7 +707,7 @@ function App() {
         try {
           model = (await predict('text', [body], signal)) >= 0.94
           findings.push(
-            'English phishing model · ' +
+            'English phishing model, ' +
               (model ? 'Potential phishing pattern.' : 'No strong match. The model may miss scams.') +
               ' Up to 510 tokens checked.',
           )
@@ -783,7 +794,7 @@ function App() {
           <option value="">Enter your own domain</option>
           {directory.map(([name, host]) => (
             <option key={host} value={host}>
-              {name} · {host}
+              {name} ({host})
             </option>
           ))}
         </select>
@@ -896,8 +907,8 @@ function App() {
                 </g>
               </svg>
               <div className="intro">
-                <h1>Check before you trust<span>.</span></h1>
-                <p>Review a suspicious message, link or file for warning signs.</p>
+                <h1>Check for scams</h1>
+                <p>Choose what you received. Aegis checks it on this device.</p>
               </div>
             </section>
             <section className="panel checker" aria-label="Scam checker">
@@ -958,11 +969,11 @@ function App() {
                     </strong>
                     <small>
                       {file
-                        ? (file.size < 10486 ? Math.ceil(file.size / 1024) + ' KB' : (file.size / 1048576).toFixed(2) + ' MB') + ' · Choose another file'
+                        ? (file.size < 10486 ? Math.ceil(file.size / 1024) + ' KB' : (file.size / 1048576).toFixed(2) + ' MB') + '. Choose another file'
                         : kind === 'Image'
-                          ? 'JPEG, PNG or WebP · Up to 12 MB'
+                          ? 'JPEG, PNG or WebP. Up to 12 MB'
                           : (kind === 'Voice' ? 'WAV, MP3, M4A, OGG or WebM' : 'MP4 or WebM') +
-                            ' · Up to 40 MB and 5 minutes'}
+                            '. Up to 40 MB and 5 minutes'}
                     </small>
                   </label>
                   {file && kind === 'Image' && <LocalPreview key={fileId} file={file} />}
@@ -1159,7 +1170,7 @@ function App() {
                 {practice && <div className="clue-reader">
                   <div aria-live="polite" aria-atomic="true">
                     <div className="clue-step" key={practice[1]}>
-                      <span>Clue {clueIndex+1} of {exercise.clues.length} · {practice[0]}</span>
+                      <span>Clue {clueIndex+1} of {exercise.clues.length}, {practice[0]}</span>
                       <blockquote><mark>{practice[1]}</mark></blockquote>
                       <p>{practice[2]}</p>
                     </div>
@@ -1193,8 +1204,8 @@ function App() {
                     {media ? 'Deeper media analysis' : 'Local phishing model'}
                     <small>
                       {android
-                        ? media ? 'Experimental · Included in this app' : 'Optional · Included in this app'
-                        : media ? 'Experimental · Extra files may download from this app' : 'Optional · About 80 MB on first use'}
+                        ? media ? 'Experimental model included in this app' : 'Optional model included in this app'
+                        : media ? 'This experimental check may download extra files from this app' : 'Optional download of about 80 MB on first use'}
 
                     </small>
                   </span>
@@ -1216,7 +1227,7 @@ function App() {
                   <Info size={15} />
                 </button>
                 <button className="primary" disabled={busy || validating} onClick={run}>
-                  {busy ? (listening ? 'Transcribing…' : 'Checking…') : 'Run check'}<ArrowRight size={19}/>
+                  {busy ? (listening ? 'Transcribing…' : 'Checking…') : 'Run check'}
                 </button>
               </div>
             </section>
@@ -1224,25 +1235,20 @@ function App() {
             <section className="examples">
               <h2>Try an example</h2>
               <div>
-                {examples.map(({ title, kind: k, icon: Icon }, i) => (
+                {examples.map(({ title, kind: k, prompt }, i) => (
                   <button
                     key={title} data-loaded={exercise?.title===title}
                     onClick={() => {
-                      if (!draft.trim() && !file && !observed && !expected) useExample(i)
+                      if (!draft.trim() && !pageSource && !file && !observed && !expected) useExample(i)
                       else {
                         setSample(i)
                         setModal('Replace your draft?')
                       }
                     }}
                   >
-                    <span className={'tile t' + i}>
-                      <Icon size={22} />
-                    </span>
-                    <span>
-                      {title}
-                      <small>{k}</small>
-                    </span>
-                    <ArrowUpRight size={18} />
+                    <span className="sample-channel">{k}</span>
+                    <span>{title}</span>
+                    <small className="sample-preview">{prompt}</small>
                   </button>
                 ))}
               </div>
@@ -1287,7 +1293,7 @@ function App() {
                   }
                 >
                   {isSaved ? <Check size={17} /> : <Bookmark size={17} />}
-                  {isSaved ? 'Saved · Remove' : 'Save summary'}
+                  {isSaved ? 'Remove saved summary' : 'Save summary'}
                 </button>
                 <button className="how" onClick={() => setModal('Flag an incorrect result')}>
                   <Flag size={15} />
@@ -1313,7 +1319,7 @@ function App() {
         )}
         {page === 'Guard' && <Guard account={accountsEnabled ? () => navigate('Account') : undefined} />}
         {page === 'History' && (
-          <section className="subpage">
+          <section className="subpage history-page">
             <h1>History</h1>
             {accountsEnabled && (
               <button className="how sync-shortcut" onClick={() => navigate('Account')}>
@@ -1322,16 +1328,15 @@ function App() {
               </button>
             )}
             <Vault report={vaultReport} done={() => setVaultReport(null)} />
-            <p>
-              Only summaries you choose to save appear here. Exported history files are readable and exclude the original content.
-              Deleting a summary here leaves synced copies, private profiles and exports unchanged.
-            </p>
+            {saved.length > 0 && <p>
+              Exports contain readable summaries without the original content. Removing a summary here
+              leaves synced copies, private profiles and exports unchanged.
+            </p>}
             <div className="panel results">
               {!saved.length ? (
                 <div className="empty">
-                  <History size={36} />
                   <h2>No saved checks</h2>
-                  <p>Use Save summary after a check to keep its findings here.</p>
+                  <p>Choose Save summary after a check to keep the findings here.</p>
                   <button className="primary" onClick={() => navigate('Check')}>
                     <ScanLine size={19} />
                     Start a check
@@ -1357,8 +1362,8 @@ function App() {
           </section>
         )}
         {page === 'Safety guide' && (
-          <section className="subpage">
-            <h1>Safety guide</h1><p>Pick a topic or practice spotting the signs in a sample message.</p>
+          <section className="subpage guide-page">
+            <h1>Safety guide</h1><p>Practice with a sample message or look up how to verify a request.</p>
             <Practice />
             <div className="panel results">
               <Guide />

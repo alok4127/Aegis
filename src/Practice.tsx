@@ -1,6 +1,6 @@
 import { saveDocument } from './deviceFiles.ts'
 import { useState } from 'react'
-import { GraduationCap, ArrowRight, RotateCcw } from 'lucide-react'
+import { GraduationCap, RotateCcw } from 'lucide-react'
 const scenarios = [
   [
     'Supplier invoice',
@@ -81,7 +81,7 @@ export function Practice() {
             this alone or in a staff awareness session. Your answers stay in this tab.
           </p>
           <button className="secondary" onClick={() => setStep(0)}>
-            Start exercise <ArrowRight size={16} />
+            Start exercise
           </button>
         </>
       ) : (
@@ -90,7 +90,7 @@ export function Practice() {
             {current ? (
               <>
                 <p className="step">
-                  {step + 1} of {scenarios.length} · {current[0]}
+                  {step + 1} of {scenarios.length}, {current[0]}
                 </p>
                 <progress
                   value={answers.length}
@@ -123,7 +123,6 @@ export function Practice() {
                     </p>
                     <button className="secondary" onClick={() => setStep(step + 1)}>
                       {step === scenarios.length - 1 ? 'See results' : 'Next scenario'}{' '}
-                      <ArrowRight size={16} />
                     </button>
                   </>
                 )}

@@ -361,8 +361,8 @@ input[type='checkbox'] {
   background: var(--well);
   color: var(--accent);
 }
-.guard-summary h3,
-.offline h3 {
+.guard-summary h2,
+.offline h2 {
   margin: 0;
   font-size: 17px;
 }

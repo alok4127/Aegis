@@ -31,7 +31,7 @@ export function Coverage({open,privacy}:{open:()=>void;privacy:()=>void}){
   const status=useListStatus()
   return <div className="coverage-bar">
     <button onClick={open} aria-haspopup="dialog"><Database size={16}/>
-    <span className={status==='expired'||status==='unavailable'?'caution':''}>{status==='available'?'Warning lists updated '+new Date(feedDate).toLocaleDateString(undefined,{dateStyle:'medium'}):status==='loading'?'Checking warning lists…':'Warning lists '+status+' · Address rules only'}</span>
+    <span className={status==='expired'||status==='unavailable'?'caution':''}>{status==='available'?'Warning lists updated '+new Date(feedDate).toLocaleDateString(undefined,{dateStyle:'medium'}):status==='loading'?'Checking warning lists…':'Warning lists '+status+'. Address rules only'}</span>
     <ChevronRight size={15}/></button>
     <button onClick={privacy}><LockKeyhole size={15}/>Privacy controls</button>
   </div>
@@ -148,7 +148,7 @@ export function Evidence({ report: r, languageChecked }: { report: Report; langu
           {ran ? <CircleCheck size={17} /> : <ShieldAlert size={17} />}
           <div>
             <strong>
-              {name} · {ran ? 'Checked' : 'Limited evidence'}
+              {name} ({ran ? 'checked' : 'limited evidence'})
             </strong>
             <p>{detail}</p>
           </div>

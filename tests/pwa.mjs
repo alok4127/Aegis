@@ -18,7 +18,7 @@ try {
   await p.locator('textarea').fill('Urgent! Send a verification code for your account now.')
   await p.getByRole('checkbox').check()
   await p.getByRole('button', { name: 'Run check', exact: true }).click()
-  await p.getByText(/English phishing model ·/).waitFor({ timeout: 90000 })
+  await p.getByText(/English phishing model,/).waitFor({ timeout: 90000 })
   await p.goto('about:blank')
   await p.setContent(
     '<form method="POST" enctype="multipart/form-data" action="' +

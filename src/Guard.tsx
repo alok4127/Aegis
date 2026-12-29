@@ -169,9 +169,9 @@ function OfflineFiles() {
   return (
     <section className="panel results offline">
       <div className="pack-title">
-        <h3>
+        <h2>
           <HardDrive size={20} /> Offline checks
-        </h3>
+        </h2>
         {ready && (
           <span className="ready">
             <CircleCheck size={15} /> Ready offline
@@ -301,13 +301,12 @@ export function Guard({ account }: { account?: () => void }) {
   return (
     <section className="subpage">
       <h1>Aegis Guard</h1>
-      <p>Review your local protection and choose where Aegis can help.</p>
       <section className="panel results guard-summary">
         <div className="guard-icon">
           <ShieldCheck size={32} />
         </div>
         <div>
-          <h3>On-device protection</h3>
+          <h2>On-device protection</h2>
           <p>Checks run when you submit an item. Browser and phone warnings require separate setup.</p>
         </div>
         <div className="guard-stats">
@@ -334,7 +333,7 @@ export function Guard({ account }: { account?: () => void }) {
           </div>
         </div>
         <p className="fine">
-          CERT Polska and PhishDestroy · Updated{' '}
+          CERT Polska and PhishDestroy. Updated{' '}
           {new Date(feedDate).toLocaleDateString(undefined, { dateStyle: 'medium' })}.{' '}
           {list==='loading'?'Checking the local snapshot…':available
             ? 'New threats may be missing.'
@@ -363,13 +362,18 @@ export function Guard({ account }: { account?: () => void }) {
             <MonitorSmartphone size={20} /> Guard for Chrome and Edge <ChevronDown size={17} />
           </summary>
           <p>
-            Guard checks the active address when you open it. Enable automatic warnings in the extension
+            <strong>Address checks. </strong>Guard checks the active address when you open it. Enable automatic warnings in the extension
             to check new top-level web addresses on this browser. A badge and notification flag
             suspicious destinations after navigation. Guard never blocks pages or saves browsing history.
             For a browser-reported server redirect, Guard can also warn about the original address.
-            Turn on Connection and redirect checks in Guard to inspect observed intermediate addresses
+          </p>
+          <p>
+            <strong>Optional permissions. </strong>Turn on Connection and redirect checks in Guard to inspect observed intermediate addresses
             and the browser’s connection status and certificate fingerprints on supported Chrome versions.
-            This requests access to HTTP and HTTPS sites. Some redirects can still be missed. You can separately inspect sign-in and payment forms once
+            This requests access to HTTP and HTTPS sites. Some redirects can still be missed.
+          </p>
+          <p>
+            <strong>One-time checks. </strong>You can separately inspect sign-in and payment forms once
             on the current tab. Guard reads field types and form destinations without reading what you
             typed. The separate page check reads the top page’s structure and text locally, once per click.
             Revoke inspection permission in the popup.

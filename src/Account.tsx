@@ -419,7 +419,7 @@ export function Account({ saved, save, parse }: Props) {
       </div>
       {banner}
       <fieldset className="panel results" disabled={busy}>
-        <h3><ShieldCheck size={20}/> Two-step sign-in · {session.mfa?'On':'Off'}</h3>
+        <h3><ShieldCheck size={20}/> Two-step sign-in is {session.mfa?'on':'off'}</h3>
         {session.mfa?<><p>Other browsers need your account key and a new code. Sessions last up to 15 minutes.</p>
           <button className="secondary" onClick={()=>manageFactor('endsessions')}>End other sessions</button>
           <details><summary>Turn off two-step sign-in</summary>
@@ -442,7 +442,7 @@ export function Account({ saved, save, parse }: Props) {
           Encrypted history
         </h3>
         <p>
-          {saved.length} saved here · {session.saved ? 'Encrypted copy available' : 'No server copy'}
+          {saved.length} saved here. {session.saved ? 'Encrypted copy available' : 'No server copy'}
         </p>
         <p>
           Review and merge saved summaries manually. Sync can bring back checks deleted on only one
@@ -453,7 +453,7 @@ export function Account({ saved, save, parse }: Props) {
           <div className="review-box">
             <strong>Review sync</strong>
             <p>
-              {preview.remote} on server · {preview.rows.length - saved.length} added here ·{' '}
+              {preview.remote} on server, {preview.rows.length - saved.length} added here,{' '}
               {preview.rows.length - preview.remote} added to server
             </p>
             <p>
@@ -551,14 +551,14 @@ export function Account({ saved, save, parse }: Props) {
                     <ul>
                       {group.totals.map((t) => (
                         <li key={t.category}>
-                          {categories[t.category]} · {t.total} reports
+                          {categories[t.category]}, {t.total} reports
                         </li>
                       ))}
                     </ul>
                   ))}
                 {group.ownReport && (
                   <p>
-                    Your report · {categories[group.ownReport.category]}{' '}
+                    You reported {categories[group.ownReport.category]}{' '}
                     <button
                       className="how"
                       onClick={() => change('unteamreport', {}, 'Team report withdrawn.')}
@@ -599,8 +599,8 @@ export function Account({ saved, save, parse }: Props) {
                 <div key={member} className="spread">
                   <span>
                     {short(member)}
-                    {member === id ? ' · You' : ''}
-                    {member === group.owner ? ' · Organizer' : ''}
+                    {member === id ? ' (you)' : ''}
+                    {member === group.owner ? ' (organizer)' : ''}
                   </span>
                   {owner && member !== id && (
                     <button
@@ -682,7 +682,7 @@ export function Account({ saved, save, parse }: Props) {
             {group.notices.map((n, i) => (
               <div key={i} className="circle-note">
                 <small>
-                  {short(n.author)} · Expires {new Date(n.expires).toLocaleString()}
+                  {short(n.author)}. Expires {new Date(n.expires).toLocaleString()}
                 </small>
                 <p>{cards[n.card]}</p>
               </div>
@@ -725,7 +725,7 @@ export function Account({ saved, save, parse }: Props) {
         {session.pattern && (
           <div className="review-box">
             <p>
-              {channels[session.pattern.channel]} · {categories[session.pattern.category]} · Expires{' '}
+              {channels[session.pattern.channel]}, {categories[session.pattern.category]}. Expires{' '}
               {new Date(session.pattern.expires).toLocaleDateString()}
             </p>
             <button className="how" onClick={() => change('unreport', {}, 'Pattern withdrawn.')}>
@@ -795,7 +795,7 @@ export function Account({ saved, save, parse }: Props) {
                   per {plan.period}
                 </strong>
                 <p>
-                  Subscription status · {plan.status}.{' '}
+                  Subscription status is {plan.status}.{' '}
                   {plan.cancelling
                     ? 'Cancellation scheduled.'
                     : 'Renews automatically until cancelled in the billing portal.'}

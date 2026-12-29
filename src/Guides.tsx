@@ -1,7 +1,6 @@
 import { saveDocument } from './deviceFiles.ts'
 import { useState } from 'react'
 import {
-  ArrowUpRight,
   ChevronDown,
   Download,
   Copy,
@@ -23,7 +22,7 @@ const cert = 'https://cert.pl/en/warning-list/'
 export function External({ label, url }: { label: string; url: string }) {
   return (
     <a href={url} target="_blank" rel="noreferrer noopener">
-      {label} <ArrowUpRight size={15} />
+      {label}
     </a>
   )
 }
@@ -100,7 +99,7 @@ export function How() {
       <p className="note">
         Domain list {feedStatus()}{' '}
         {feedDate &&
-          ' · Snapshot from ' +
+          '. Snapshot from ' +
             new Date(feedDate).toLocaleDateString(undefined, { dateStyle: 'medium' })}
         . Snapshots expire after seven days. New and unreported links may be missing.
       </p>
@@ -312,7 +311,7 @@ export function Guide({ emergency = false, report }: { emergency?: boolean; repo
             (step, i) => (completed.includes(step) ? '[x] ' : '[ ] ') + (i + 1) + '. ' + step,
           ),
           '',
-          place.name + ' · ' + place.detail,
+          place.name + ', ' + place.detail,
           place.url,
         ].join('\n')
   return (

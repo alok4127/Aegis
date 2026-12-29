@@ -137,15 +137,15 @@ export function Certificate({ address }: { address: string }) {
             </strong>
           </p>
           <p>
-            {report.matches ? 'Name matches' : 'Name does not match'} ·{' '}
+            {report.matches ? 'Name matches' : 'Name does not match'}.{' '}
             {report.when === 'current'
               ? 'Within validity period'
               : report.when === 'expired'
                 ? 'Expired'
                 : 'Not yet valid'}{' '}
-            · {report.from.slice(0, 10)} to {report.to.slice(0, 10)} UTC
+            ({report.from.slice(0, 10)} to {report.to.slice(0, 10)} UTC)
           </p>
-          <p>SHA-256 · {report.fingerprint}</p>
+          <p>SHA-256 fingerprint {report.fingerprint}</p>
           <p>
             The check cannot establish trust in the issuer, revocation status, the certificate currently
             served or the honesty of the site.
