@@ -1,8 +1,14 @@
 # Aegis 0.8.0 · local test build
 
+[Watch the app check a message](https://alokramtekeportfolio.vercel.app/assets/demos/aegis.webm) · [Inspect a sample message](https://alokramtekeportfolio.vercel.app/demos/aegis/)
+
+Aegis checks suspicious messages on the device. Try the bank alert to see which phrases trigger warnings, what to verify and where to stop before sharing personal details.
+
 **Detection limits.** In [offline tests](PAGE-EVALUATION.md) Aegis flagged 65.64% of phishing pages with saved HTML and 41.73% in a separate unseen URL-only sample. False positive rates were 0.137% and 3.256% respectively. These samples differ. An inconclusive result is no assurance of safety.
 
-Open the **[full local app](http://127.0.0.1:4175/)**. If the preview has stopped, double-click **Start Aegis.cmd** from this folder. It serves the built files with Node.js on this computer only. Keep the terminal open while using the app. **Aegis.html** is a smaller standalone edition that opens directly in Chrome or Edge without a server. It includes the rules, QR and basic media checks, profiles and guide. The standalone file does not contain OCR or the four neural models.
+## Run locally
+
+After building the app, double-click **Start Aegis.cmd** from this folder and open the [local preview](http://127.0.0.1:4175/). It serves the built files with Node.js on this computer only. Keep the terminal open while using the app. **Aegis.html** is a smaller standalone edition that opens directly in Chrome or Edge without a server. It includes the rules, QR and basic media checks, profiles and guide. The standalone file does not contain OCR or the four neural models.
 
 ## Local recovery
 
