@@ -34,6 +34,7 @@ async function provenance(file: File, signal: AbortSignal) {
   return prefix + 'Unable to validate this file. Verify the source independently.'
 }
 export const enhanced =
+  !globalThis.document?.documentElement?.hasAttribute('data-standalone') &&
   /^https?:$/.test(location.protocol) &&
   window.isSecureContext &&
   location.hostname !== 'appassets.androidplatform.net'

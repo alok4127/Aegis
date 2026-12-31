@@ -641,3 +641,46 @@ main .examples button:is(:hover,:focus-visible,[data-loaded=true])>span:nth-chil
   main .examples button span:nth-child(2) {font-size:1.18rem;letter-spacing:-.02em}
   main .examples button:is(:hover,:focus-visible,[data-loaded=true]) span:nth-child(2) {text-decoration:underline;text-underline-offset:4px}
 }
+
+/* Keep each sample and its explanation together, including in focus mode. */
+.checker .editor[hidden]{display:none}
+.checker .clues{align-items:center;gap:8px;scroll-margin-block-start:92px}
+.clues .edit-example{margin-left:auto}
+.clues .clue-options{display:flex;flex-wrap:wrap;gap:8px;width:100%;order:3}
+.checker .clues .clue-reader{display:flex;align-items:center;gap:24px;order:2;width:100%;border-block:1px solid var(--edge);padding:18px 0}
+.clue-reader>[aria-live]{min-width:0;flex:1}
+.clues .clue-reader button{flex-shrink:0;min-height:44px}
+.clues .clue-step{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(150px,1fr);align-items:center;gap:6px 28px}
+.clues .clue-step blockquote{grid-area:1/1/3/2;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font:500 clamp(19px,1.7vw,27px)/1.48 system-ui,sans-serif;letter-spacing:-.02em}
+.clues .clue-step span{font-weight:650;align-self:end;font-size:14px;color:var(--text)}
+.clues .clue-step p{align-self:start;line-height:1.55}
+.clues .clue-step mark{background:var(--text);color:var(--panel);padding-inline:2px;box-decoration-break:clone}
+.clues:fullscreen .clue-options{justify-content:center}
+.clues:fullscreen .clue-step{display:flex;flex-direction:column;gap:18px}
+.clues:fullscreen .clue-step span,.clues:fullscreen .clue-step p{align-self:center}
+.clues:fullscreen .clue-step blockquote{font-size:clamp(22px,3vw,46px)}
+@media(max-width:920px){
+ .checker .clues .clue-reader{align-items:stretch;flex-direction:column;gap:12px}
+ .clues .clue-step{display:flex;flex-direction:column;align-items:flex-start}
+ .clues .clue-step blockquote{order:-1;margin-bottom:8px}
+ .clues .clue-step span{align-self:start}
+ .clues .clue-reader button{align-self:flex-start}
+ .clues .clue-options button{flex:auto;min-height:44px}
+}
+main .example-shortcuts {display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;margin:0 0 14px;color:var(--text)}
+main .example-shortcuts h2 {font-size:1rem;margin:0;font-weight:650}
+main .example-shortcuts div {display:flex;gap:6px 18px;flex-wrap:wrap}
+main .example-shortcuts button {padding:4px 0;background:none;color:inherit;border:0;min-height:40px;font-size:.91rem;text-decoration:underline;text-underline-offset:4px}
+main .example-shortcuts button:is(:hover,[data-loaded=true]) {font-weight:650}
+main .hero:has(.focus-eye) {padding-block:22px 16px}
+main .hero .focus-eye {width:clamp(84px,9vw,130px);margin-block:0}
+main .hero .intro p {max-width:70ch;line-height:1.5}
+main .checker .tabs .alternate-check[aria-pressed=false] {font-weight:400;font-size:.91em}
+@media(min-width:861px){main .checker .tabs button:nth-child(4){border-inline-start:1px solid var(--line)}}
+@media(max-width:670px){
+ main .hero:has(.focus-eye) {padding-block:12px 14px;gap:6px}
+ main .hero .intro p {font-size:.86rem;margin-top:6px}
+ main .example-shortcuts {margin-bottom:8px;gap:2px}
+ main .example-shortcuts div {width:100%;gap:0 10px;justify-content:space-between}
+ main .example-shortcuts button {font-size:.82rem}
+}

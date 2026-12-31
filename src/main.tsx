@@ -434,6 +434,8 @@ function App() {
   const [draft, setDraft] = useState('')
   const [pageSource, setPageSource] = useState('')
   const exercise = examples.find(item => item.text === draft && item.kind === kind)
+  const [readingSample, readSample] = useState(false)
+  const reader = useRef<HTMLDivElement>(null)
   const [clue, setClue] = useState<string>('')
   const clueIndex = exercise ? Math.max(0,exercise.clues.findIndex(([,part])=>part===clue)) : 0
   const practice = exercise?.clues[clueIndex]
@@ -521,6 +523,7 @@ function App() {
   }, [])
   const isSaved = saved.some((r) => r.date === report?.date)
   function reset() {
+    readSample(false)
     pending.current?.abort()
     setFile(null)
     setNotes([])
@@ -614,9 +617,10 @@ function App() {
     const example = examples[i]
     reset()
     setKind(example.kind)
-    setClue('')
+    setClue(example.clues[0][1])
     setDraft(example.text)
-    focus()
+    readSample(true)
+    requestAnimationFrame(() => reader.current?.focus())
   }
   async function paste() {
     const token = ++generation.current
@@ -908,7 +912,26 @@ function App() {
               </svg>
               <div className="intro">
                 <h1>Check for scams</h1>
-                <p>Choose what you received. Aegis checks it on this device.</p>
+                <p>{enhanced ? 'Choose what you received. Aegis checks it on this device.' : 'Standalone checker · Basic checks run here. Text extraction from images and optional neural models require the full app.'}</p>
+              </div>
+            </section>
+            <section className="example-shortcuts" aria-label="Sample checks">
+              <h2>Try an example</h2>
+              <div>
+                {examples.map(({ title }, i) => (
+                  <button
+                    key={title} disabled={busy} data-loaded={exercise?.title===title}
+                    onClick={() => {
+                      if (!draft.trim() && !pageSource && !file && !observed && !expected) useExample(i)
+                      else {
+                        setSample(i)
+                        setModal('Replace your draft?')
+                      }
+                    }}
+                  >
+                    <span>{title}</span>
+                  </button>
+                ))}
               </div>
             </section>
             <section className="panel checker" aria-label="Scam checker">
@@ -917,6 +940,7 @@ function App() {
                   {[...modes, ...extraModes].map(({ kind: k, icon: Icon }) => (
                     <button
                       key={k}
+                      className={extraModes.some(item => item.kind === k) ? 'alternate-check' : undefined}
                       aria-pressed={kind === k}
                       disabled={busy}
                       onClick={() => {
@@ -1108,7 +1132,7 @@ function App() {
                   </div>
                 </div>
               )}
-              <div className={'editor ' + (media || kind === 'Interaction' ? 'compact' : '')}>
+              <div hidden={!!exercise && readingSample} className={'editor ' + (media || kind === 'Interaction' ? 'compact' : '')}>
                 <span aria-hidden="true" className="read-sweep" key={kind+(exercise?.title??'')+clue}/>
                 <textarea
                   aria-label={kind + ' to check'} aria-describedby="limit" aria-invalid={draft.length>limit}
@@ -1159,8 +1183,10 @@ function App() {
                 </div>
               </div>
               {kind === 'Message' && (expected || /\S[.ã€‚]\S|https?:/i.test(draft)) && comparison}
-              {exercise && <div className="clues" aria-label="Practice clues" role="group">
-                <strong>Spot the warning signs</strong>
+              {exercise && readingSample && <div className="clues" aria-label="Practice clues" role="group" ref={reader} tabIndex={-1}>
+                <strong>{exercise.title} · Example</strong>
+                <button type="button" className="edit-example" onClick={() => {readSample(false); focus()}}>Edit example</button>
+                <button type="button" onClick={() => {reset(); focus()}}>Clear</button>
         {typeof document !== 'undefined' && document.fullscreenEnabled && <button type="button" className="focus-object" onClick={event=>{
           const panel = event.currentTarget.closest<HTMLElement>('.clues')
           if (!panel) return
@@ -1171,7 +1197,7 @@ function App() {
                   <div aria-live="polite" aria-atomic="true">
                     <div className="clue-step" key={practice[1]}>
                       <span>Clue {clueIndex+1} of {exercise.clues.length}, {practice[0]}</span>
-                      <blockquote><mark>{practice[1]}</mark></blockquote>
+                      <blockquote>{exercise.text.slice(0, exercise.text.indexOf(practice[1]))}<mark>{practice[1]}</mark>{exercise.text.slice(exercise.text.indexOf(practice[1]) + practice[1].length)}</blockquote>
                       <p>{practice[2]}</p>
                     </div>
                   </div>
@@ -1179,16 +1205,10 @@ function App() {
                     {clueIndex===exercise.clues.length-1?'First clue':'Next clue'} →
                   </button>
                 </div>}
-                {exercise.clues.map(([label, fragment])=><button type="button" key={fragment}
-                  aria-pressed={clue===fragment} onClick={()=>{
-                    const start=draft.indexOf(fragment)
-                    setClue(fragment)
-                    if (input.current && start>=0) {
-                      input.current.focus({preventScroll:true})
-                      input.current.setSelectionRange(start,start+fragment.length)
-                    }
-                  }}>{label}</button>)}
-                <p aria-live="polite">{exercise.clues.find(([,fragment])=>fragment===clue)?.[2] ?? 'Select a clue to highlight it in the example.'}</p>
+                <div className="clue-options">
+                  {exercise.clues.map(([label, fragment])=><button type="button" key={fragment}
+                    aria-pressed={practice?.[1]===fragment} onClick={()=>setClue(fragment)}>{label}</button>)}
+                </div>
               </div>}
               {kind === 'Link' && <PageSource key={'source-'+fileId} source={pageSource} busy={busy} onChange={setPageSource} />}
               {kind === 'Link' && <Certificate key={fileId} address={draft} />}
@@ -1232,27 +1252,6 @@ function App() {
               </div>
             </section>
             <RecentChecks {...summaries} />
-            <section className="examples">
-              <h2>Try an example</h2>
-              <div>
-                {examples.map(({ title, kind: k, prompt }, i) => (
-                  <button
-                    key={title} data-loaded={exercise?.title===title}
-                    onClick={() => {
-                      if (!draft.trim() && !pageSource && !file && !observed && !expected) useExample(i)
-                      else {
-                        setSample(i)
-                        setModal('Replace your draft?')
-                      }
-                    }}
-                  >
-                    <span className="sample-channel">{k}</span>
-                    <span>{title}</span>
-                    <small className="sample-preview">{prompt}</small>
-                  </button>
-                ))}
-              </div>
-            </section>
             <Coverage open={() => setModal('Protection status')} privacy={() => setModal('Privacy')} />
           </>
         )}

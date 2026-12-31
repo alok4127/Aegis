@@ -53,6 +53,7 @@ const css = read(styleTag[1]).replace(
 )
 const hash = createHash('sha256').update(js).digest('base64')
 html = html
+  .replace('<html lang="en">', '<html lang="en" data-standalone>')
   .replace(/<link rel="manifest"[^>]+>/, '')
   .replace(/<link rel="modulepreload"[^>]*>/g, '')
   .replace(
