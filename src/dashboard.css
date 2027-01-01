@@ -684,3 +684,12 @@ main .checker .tabs .alternate-check[aria-pressed=false] {font-weight:400;font-s
  main .example-shortcuts div {width:100%;gap:0 10px;justify-content:space-between}
  main .example-shortcuts button {font-size:.82rem}
 }
+
+.coverage .guard-steps {
+  --step-space: 8px;
+  padding-inline-start: 1.5em;
+  line-height: 1.5;
+  margin-block: calc(2 * var(--step-space));
+}
+.guard-steps li + li { margin-top: var(--step-space); }
+.guard-steps li::marker { font-weight: 650; color: var(--accent); }

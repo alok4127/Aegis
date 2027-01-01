@@ -361,33 +361,38 @@ export function Guard({ account }: { account?: () => void }) {
           <summary>
             <MonitorSmartphone size={20} /> Guard for Chrome and Edge <ChevronDown size={17} />
           </summary>
-          <p>
-            <strong>Address checks. </strong>Guard checks the active address when you open it. Enable automatic warnings in the extension
-            to check new top-level web addresses on this browser. A badge and notification flag
-            suspicious destinations after navigation. Guard never blocks pages or saves browsing history.
-            For a browser-reported server redirect, Guard can also warn about the original address.
-          </p>
-          <p>
-            <strong>Optional permissions. </strong>Turn on Connection and redirect checks in Guard to inspect observed intermediate addresses
-            and the browser’s connection status and certificate fingerprints on supported Chrome versions.
-            This requests access to HTTP and HTTPS sites. Some redirects can still be missed.
-          </p>
-          <p>
-            <strong>One-time checks. </strong>You can separately inspect sign-in and payment forms once
-            on the current tab. Guard reads field types and form destinations without reading what you
-            typed. The separate page check reads the top page’s structure and text locally, once per click.
-            Revoke inspection permission in the popup.
-          </p>
-          {enhanced && location.hostname !== 'android.aegis.invalid' && (
+          {enhanced && location.hostname !== 'android.aegis.invalid' ? (
             <a href="/Aegis-Guard.zip" download>
               <Download size={16} /> Download Guard
             </a>
+          ) : (
+            <p>Get the Guard ZIP from the full Aegis app on a computer.</p>
           )}
-          <p>
-            Extract the Guard ZIP. Open Extensions, enable Developer mode, choose Load unpacked and
-            select the extracted folder. Pin Guard to see its warnings. The extension shows its own
-            permission status.
-          </p>
+          <ol className="guard-steps">
+            <li>Extract the Guard ZIP and open Extensions in Chrome or Edge.</li>
+            <li>Enable Developer mode, choose Load unpacked and select the extracted folder.</li>
+            <li>Pin Guard, then open it to check permissions and the current address.</li>
+          </ol>
+          <details>
+            <summary>How checks and permissions work <ChevronDown size={17} /></summary>
+            <p>
+              <strong>Address checks. </strong>Guard checks the active address when you open it. Enable automatic warnings in the extension
+              to check new top-level web addresses on this browser. A badge and notification flag
+              suspicious destinations after navigation. Guard never blocks pages or saves browsing history.
+              For a browser-reported server redirect, Guard can also warn about the original address.
+            </p>
+            <p>
+              <strong>Optional permissions. </strong>Turn on Connection and redirect checks in Guard to inspect observed intermediate addresses
+              and the browser’s connection status and certificate fingerprints on supported Chrome versions.
+              This requests access to HTTP and HTTPS sites. Some redirects can still be missed.
+            </p>
+            <p>
+              <strong>One-time checks. </strong>You can separately inspect sign-in and payment forms once
+              on the current tab. Guard reads field types and form destinations without reading what you
+              typed. The separate page check reads the top page’s structure and text locally, once per click.
+              Revoke inspection permission in the popup.
+            </p>
+          </details>
         </details>
         <details>
           <summary>
