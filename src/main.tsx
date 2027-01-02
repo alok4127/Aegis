@@ -1201,9 +1201,12 @@ function App() {
                       <p>{practice[2]}</p>
                     </div>
                   </div>
-                  <button type="button" onClick={()=>setClue(exercise.clues[(clueIndex+1)%exercise.clues.length][1])}>
-                    {clueIndex===exercise.clues.length-1?'First clue':'Next clue'} →
-                  </button>
+                  <div className="clue-nav">
+                    <button type="button" disabled={clueIndex===0} onClick={()=>setClue(exercise.clues[clueIndex-1][1])}>← Previous clue</button>
+                    <button type="button" onClick={()=>setClue(exercise.clues[(clueIndex+1)%exercise.clues.length][1])}>
+                      {clueIndex===exercise.clues.length-1?'First clue':'Next clue'} →
+                    </button>
+                  </div>
                 </div>}
                 <div className="clue-options">
                   {exercise.clues.map(([label, fragment])=><button type="button" key={fragment}

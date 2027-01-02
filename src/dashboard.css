@@ -693,3 +693,6 @@ main .checker .tabs .alternate-check[aria-pressed=false] {font-weight:400;font-s
 }
 .guard-steps li + li { margin-top: var(--step-space); }
 .guard-steps li::marker { font-weight: 650; color: var(--accent); }
+.clue-nav{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:space-between}
+.clues .clue-nav button:disabled{opacity:.6;text-decoration:none;cursor:default}
+@media(min-width:900px){.clue-nav{flex-direction:column;align-items:flex-start}}
